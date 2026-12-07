@@ -219,7 +219,7 @@ void OpcodeHandler::opcode_add_hl(RegisterPair &source) {
   u32 result = reg + src_val;
 
   gameboy->get_cpu().set_subtract(false);
-  gameboy->get_cpu().set_half_carry(((reg & 0x07FFU) + (src_val & 0x07FFU)) > 0x07FFU);
+  gameboy->get_cpu().set_half_carry(((reg & 0x0FFFU) + (src_val & 0x0FFFU)) > 0x0FFFU);  // Carry out of bit 11
   gameboy->get_cpu().set_carry(result > 0xFFFFU);
 
   gameboy->get_cpu().hl.set(static_cast<u16>(result));
@@ -231,7 +231,7 @@ void OpcodeHandler::opcode_add_hl(Register16 &source) {
   u32 result = reg + src_val;
 
   gameboy->get_cpu().set_subtract(false);
-  gameboy->get_cpu().set_half_carry(((reg & 0x07FFU) + (src_val & 0x07FFU)) > 0x07FFU);
+  gameboy->get_cpu().set_half_carry(((reg & 0x0FFFU) + (src_val & 0x0FFFU)) > 0x0FFFU);  // Carry out of bit 11
   gameboy->get_cpu().set_carry(result > 0xFFFFU);
 
   gameboy->get_cpu().hl.set(static_cast<u16>(result));
