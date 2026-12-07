@@ -1,0 +1,429 @@
+/************************************************************************************************
+ * @file   style.css
+ *
+ * @brief  Gameboy Emulator page styles
+ *
+ * @date   2026-12-07
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Every colour, font and size comes from tokens.css */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-body);
+  line-height: var(--step-leading-body);
+}
+
+a {
+  color: var(--accent);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--paper-elev);
+  border: var(--stroke-hairline) solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0 4px;
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: var(--stroke-line) solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Nav */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) var(--gutter);
+  background: color-mix(in srgb, var(--paper-elev) 85%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: var(--stroke-hairline) solid var(--line);
+}
+
+.nav a,
+.nav-theme {
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.nav-links a:hover,
+.nav-home:hover,
+.nav-theme:hover {
+  color: var(--accent);
+}
+
+.nav-theme {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Header with a watercolor bloom in the accent hue */
+
+.page-header {
+  position: relative;
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: var(--space-8) var(--gutter) var(--space-4);
+}
+
+.page-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto -10%;
+  width: 60%;
+  height: 120%;
+  z-index: -1;
+  background: radial-gradient(ellipse at 30% 40%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%);
+  mix-blend-mode: multiply;
+  filter: blur(12px);
+}
+
+html[data-theme="dark"] .page-header::before {
+  mix-blend-mode: screen;
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: var(--step-tracking-heading);
+  line-height: var(--step-leading-heading);
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--step-h1);
+}
+
+h2 {
+  font-size: var(--step-h2);
+  margin: 0 0 var(--space-2);
+}
+
+.lede {
+  max-width: var(--measure);
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* Player layout */
+
+.player {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 0 var(--gutter) var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.console {
+  background: var(--paper-elev);
+  border: var(--stroke-hairline) solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  transition: border-color var(--motion-base) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease);
+}
+
+.console.dragging {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-soft);
+}
+
+.screen-frame {
+  position: relative;
+  aspect-ratio: 160 / 144;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--lightbox);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+#screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.screen-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--paper);
+  background: var(--lightbox);
+  font-family: var(--font-mono);
+  font-size: var(--step-small);
+}
+
+/* Lightbox stays dark in both themes, so the label needs the light ink in dark mode */
+html[data-theme="dark"] .screen-empty {
+  color: var(--ink);
+}
+
+.screen-empty code {
+  background: transparent;
+  border-color: currentColor;
+}
+
+.screen-empty[hidden] {
+  display: none;
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  max-width: 640px;
+  margin: var(--space-2) auto 0;
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* Buttons */
+
+.button,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease);
+}
+
+.button {
+  background: var(--accent-deep);
+  color: var(--on-accent);
+  border: 0;
+}
+
+.button:hover {
+  background: var(--accent);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--accent);
+  border: 0;
+  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--accent);
+}
+
+.ghost:hover,
+.ghost[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Side panel */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.keys {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step-small);
+}
+
+.keys th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  font-weight: 400;
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  background: var(--paper-elev);
+}
+
+.keys th,
+.keys td {
+  padding: var(--space-1);
+  border-bottom: var(--stroke-hairline) solid var(--line);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--step-small);
+  color: var(--ink-soft);
+}
+
+/* On-screen pad, only shown on touch devices */
+
+.pad {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "dpad face" "menu menu";
+  gap: var(--space-3);
+  max-width: 640px;
+  margin: var(--space-3) auto 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pad button {
+  background: var(--accent-fill);
+  color: var(--accent);
+  border: var(--stroke-hairline) solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  touch-action: none;
+}
+
+.pad button.held {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.dpad {
+  grid-area: dpad;
+  display: grid;
+  grid-template: repeat(3, 48px) / repeat(3, 48px);
+}
+
+.dpad button {
+  border-radius: var(--radius-sm);
+}
+
+.dpad-up { grid-area: 1 / 2; }
+.dpad-left { grid-area: 2 / 1; }
+.dpad-right { grid-area: 2 / 3; }
+.dpad-down { grid-area: 3 / 2; }
+
+.face {
+  grid-area: face;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.face button {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-pill);
+  font-size: var(--step-small);
+}
+
+.face-a {
+  transform: translateY(-16px);
+}
+
+.menu {
+  grid-area: menu;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.menu button {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+}
+
+@media (pointer: coarse) {
+  .pad {
+    display: grid;
+  }
+
+  .keys {
+    display: none;
+  }
+}
+
+/* About */
+
+.about {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-4) var(--gutter) var(--space-10);
+  border-top: var(--stroke-hairline) solid var(--line);
+}
+
+.about p {
+  margin: 0 0 var(--space-2);
+}
+
+@media (max-width: 860px) {
+  .player {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .console {
+    padding: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

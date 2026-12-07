@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gameboy Emulator | Aryan Kashem</title>
+  <meta name="description" content="A Game Boy (DMG) emulator written from scratch in C++17 and compiled to WebAssembly. Play in the browser.">
+  <script>
+    /* Theme before CSS loads: saved choice, else the OS setting */
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Spectral:wght@300;400;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <nav class="nav">
+    <a class="nav-home" href="https://akashem06.github.io/">Aryan Kashem</a>
+    <div class="nav-links">
+      <a href="https://github.com/Akashem06/Gameboy_Emulator">Source</a>
+      <button class="nav-theme" id="theme-toggle" type="button" aria-label="Toggle dark mode">Theme</button>
+    </div>
+  </nav>
+
+  <header class="page-header">
+    <p class="eyebrow">Project / Emulation</p>
+    <h1>Gameboy Emulator</h1>
+    <p class="lede">The original Game Boy, rebuilt from scratch in C++17 and compiled to WebAssembly. Same core as the desktop build, running in your browser.</p>
+  </header>
+
+  <main class="player">
+    <section class="console" id="drop-zone" aria-label="Emulator">
+      <div class="screen-frame">
+        <canvas id="screen" width="160" height="144" aria-label="Game Boy screen"></canvas>
+        <div class="screen-empty" id="screen-empty">
+          <p>Drop a <code>.gb</code> file here</p>
+          <label class="button" for="rom-input">Choose ROM</label>
+        </div>
+      </div>
+
+      <div class="status" aria-live="polite">
+        <span id="status-title">No cartridge</span>
+        <span id="status-fps"></span>
+      </div>
+
+      <div class="pad" aria-label="On-screen controls">
+        <div class="dpad">
+          <button type="button" data-button="0" aria-label="Up" class="dpad-up"></button>
+          <button type="button" data-button="2" aria-label="Left" class="dpad-left"></button>
+          <button type="button" data-button="3" aria-label="Right" class="dpad-right"></button>
+          <button type="button" data-button="1" aria-label="Down" class="dpad-down"></button>
+        </div>
+        <div class="face">
+          <button type="button" data-button="5" class="face-b">B</button>
+          <button type="button" data-button="4" class="face-a">A</button>
+        </div>
+        <div class="menu">
+          <button type="button" data-button="6">Select</button>
+          <button type="button" data-button="7">Start</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="toolbar">
+        <label class="button" for="rom-input">Load ROM</label>
+        <input type="file" id="rom-input" accept=".gb,.gbc,.bin" hidden>
+        <button type="button" class="ghost" id="pause-toggle">Pause</button>
+        <button type="button" class="ghost" id="fast-toggle" aria-pressed="false">Fast</button>
+        <button type="button" class="ghost" id="palette-toggle">Palette</button>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="ghost" id="save-export">Export save</button>
+        <label class="ghost" for="save-input">Import save</label>
+        <input type="file" id="save-input" accept=".sav" hidden>
+      </div>
+
+      <table class="keys">
+        <thead><tr><th>Game Boy</th><th>Keyboard</th></tr></thead>
+        <tbody>
+          <tr><td>D-pad</td><td>Arrow keys</td></tr>
+          <tr><td>A / B</td><td>Z / X</td></tr>
+          <tr><td>Start / Select</td><td>Enter / Backspace</td></tr>
+          <tr><td>Fast forward</td><td>Hold Tab</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Gamepads work too. Saves are kept in this browser and can be exported as <code>.sav</code> files.</p>
+    </aside>
+  </main>
+
+  <section class="about">
+    <h2>Under the hood</h2>
+    <p>Every part of the console is emulated in software: the Sharp LR35902 CPU (all 500 opcodes, passing the blargg <code>cpu_instrs</code> suite), the scanline PPU with background, window and sprite layers, the timer, joypad and serial port, and MBC1, MBC3 and MBC5 cartridge banking with battery saves.</p>
+    <p>The core is platform free. The desktop build drives it from SDL2. This page loads the same C++ compiled with Emscripten and draws each frame to a canvas.</p>
+    <p class="note">No commercial ROMs are hosted here. Load a cartridge you own. Audio and Game Boy Color are not emulated yet.</p>
+    <p class="note credit" id="demo-credit" hidden>Demo game: <a href="https://github.com/pinobatch/libbet">Libbet and the Magic Floor</a> by Damian Yerrick, zlib License, unmodified.</p>
+  </section>
+</body>
+</html>
