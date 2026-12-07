@@ -108,6 +108,22 @@ class MemoryController {
    * @param   gb Owning emulator
    */
   void set_gameboy(Gameboy *gb);
+
+  /**
+   * @brief   Get video RAM without going through the bus, for debug views
+   * @return  8 KB VRAM, index 0 is 0x8000
+   */
+  const std::vector<u8> &get_vram() const {
+    return vram;
+  }
+
+  /**
+   * @brief   Get the sprite attribute table without going through the bus, for debug views
+   * @return  160 bytes, 40 sprites of Y, X, tile, flags
+   */
+  const std::vector<u8> &get_oam() const {
+    return oam_ram;
+  }
 };
 
 /** @} */

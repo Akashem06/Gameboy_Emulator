@@ -7,6 +7,7 @@
  * @author Aryan Kashem
  ************************************************************************************************/
 
+import { initDebug, refreshDebug } from './debug.js';
 import createGameboy from './gameboy.js';
 
 const WIDTH = 160;
@@ -53,6 +54,8 @@ const state = {
   frames: 0,
   fpsTime: 0,
   lastSave: null,
+  emuMs: 0,
+  speed: 1,
   padHeld: new Set(),
 };
 
@@ -194,22 +197,33 @@ function tick(now) {
 
   if (state.loaded && !state.paused) {
     pollGamepads();
-    const speed = state.fastHeld || state.fastToggled ? FAST_FORWARD_FACTOR : 1;
-    state.backlog += elapsed * speed;
+    state.speed = state.fastHeld || state.fastToggled ? FAST_FORWARD_FACTOR : 1;
+    state.backlog += elapsed * state.speed;
 
+    const start = performance.now();
     let ran = 0;
-    while (state.backlog >= FRAME_MS && ran < MAX_FRAMES_PER_TICK * speed) {
+    while (state.backlog >= FRAME_MS && ran < MAX_FRAMES_PER_TICK * state.speed) {
       state.gb._gb_run_frame();
       state.backlog -= FRAME_MS;
       ran++;
     }
     if (ran > 0) {
+      trackEmuCost((performance.now() - start) / ran);
       draw();
     }
     countFps(now, ran);
   }
 
+  if (state.loaded) {
+    refreshDebug(now, { emuMs: state.emuMs, speed: state.speed });
+  }
+
   requestAnimationFrame(tick);
+}
+
+/* Smoothed WASM time per emulated frame, shown in the debug panels */
+function trackEmuCost(ms) {
+  state.emuMs = state.emuMs === 0 ? ms : state.emuMs * 0.9 + ms * 0.1;
 }
 
 function countFps(now, ran) {
@@ -357,11 +371,6 @@ function bindControls() {
     state.fastToggled = !state.fastToggled;
     e.currentTarget.setAttribute('aria-pressed', String(state.fastToggled));
   });
-  $('theme-toggle').addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem('theme', next);
-  });
 }
 
 function bindLifecycle() {
@@ -385,6 +394,7 @@ async function main() {
   bindDropZone();
   bindControls();
   bindLifecycle();
+  initDebug(state.gb);
 
   await loadDemo();
   requestAnimationFrame((now) => {

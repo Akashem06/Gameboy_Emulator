@@ -5,34 +5,62 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gameboy Emulator | Aryan Kashem</title>
   <meta name="description" content="A Game Boy (DMG) emulator written from scratch in C++17 and compiled to WebAssembly. Play in the browser.">
+  <meta name="theme-color" id="meta-theme-color" content="#f7f2e9">
   <script>
-    /* Theme before CSS loads: saved choice, else the OS setting */
+    /* Theme before CSS loads, saved choice else the OS setting */
     (function () {
-      var saved = localStorage.getItem('theme');
-      var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      try {
+        var saved = localStorage.getItem('theme');
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.getElementById('meta-theme-color').content = dark ? '#0f1115' : '#f7f2e9';
+      } catch (e) {}
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Spectral:wght@300;400;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="https://akashem06.github.io/favicon.ico" sizes="48x48">
+  <link rel="icon" href="https://akashem06.github.io/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="https://akashem06.github.io/apple-touch-icon.png">
+  <script src="nav.js" defer></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <nav class="nav">
-    <a class="nav-home" href="https://akashem06.github.io/">Aryan Kashem</a>
-    <div class="nav-links">
-      <a href="https://github.com/Akashem06/Gameboy_Emulator">Source</a>
-      <button class="nav-theme" id="theme-toggle" type="button" aria-label="Toggle dark mode">Theme</button>
-    </div>
-  </nav>
+  <!-- Copy of akashem06.github.io _includes/header.html, Projects is the active tab -->
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="nav__brand" href="https://akashem06.github.io/">Aryan Kashem</a>
+
+      <ul class="nav__tabs" id="nav-tabs">
+        <li><a class="nav__tab" href="https://akashem06.github.io/">Home</a></li>
+        <li><a class="nav__tab" href="https://akashem06.github.io/projects/" aria-current="page">Projects</a></li>
+        <li><a class="nav__tab" href="https://akashem06.github.io/experiences/">Experience</a></li>
+        <li><a class="nav__tab" href="https://akashem06.github.io/photography/">Photography</a></li>
+        <li><a class="nav__tab" href="https://akashem06.github.io/art/">Art</a></li>
+        <li><a class="nav__tab" href="https://akashem06.github.io/me/">Me</a></li>
+        <li><a class="nav__tab" href="https://akashem06.github.io/blog/">Blog</a></li>
+      </ul>
+
+      <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme">
+        <svg class="theme-toggle__moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="theme-toggle__sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </nav>
+  </header>
 
   <header class="page-header">
     <p class="eyebrow">Project / Emulation</p>
     <h1>Gameboy Emulator</h1>
     <p class="lede">The original Game Boy, rebuilt from scratch in C++17 and compiled to WebAssembly. Same core as the desktop build, running in your browser.</p>
+    <p class="header-links"><a href="https://github.com/Akashem06/Gameboy_Emulator">Source on GitHub</a></p>
   </header>
 
   <main class="player">
@@ -96,12 +124,47 @@
     </aside>
   </main>
 
-  <section class="about">
-    <h2>Under the hood</h2>
-    <p>Every part of the console is emulated in software: the Sharp LR35902 CPU (all 500 opcodes, passing the blargg <code>cpu_instrs</code> suite), the scanline PPU with background, window and sprite layers, the timer, joypad and serial port, and MBC1, MBC3 and MBC5 cartridge banking with battery saves.</p>
-    <p>The core is platform free. The desktop build drives it from SDL2. This page loads the same C++ compiled with Emscripten and draws each frame to a canvas.</p>
-    <p class="note">No commercial ROMs are hosted here. Load a cartridge you own. Audio and Game Boy Color are not emulated yet.</p>
-    <p class="note credit" id="demo-credit" hidden>Demo game: <a href="https://github.com/pinobatch/libbet">Libbet and the Magic Floor</a> by Damian Yerrick, zlib License, unmodified.</p>
+  <section class="inside" aria-labelledby="inside-title">
+    <div class="inside-head">
+      <p class="eyebrow">Live from the core</p>
+      <h2 id="inside-title">Inside the machine</h2>
+      <p class="note">Read straight out of WASM memory ten times a second while the game runs.</p>
+    </div>
+
+    <div class="inside-grid">
+      <article class="dbg-card" aria-labelledby="dbg-cpu-title">
+        <h3 id="dbg-cpu-title">CPU <span>Sharp LR35902</span></h3>
+        <dl class="dbg-regs" id="dbg-cpu"></dl>
+        <div class="dbg-flags" id="dbg-flags"></div>
+        <p class="dbg-line">Next <code id="dbg-op">-</code></p>
+        <dl class="dbg-regs" id="dbg-int"></dl>
+      </article>
+
+      <article class="dbg-card" aria-labelledby="dbg-bg-title">
+        <h3 id="dbg-bg-title">Background map <span>32 x 32 tiles</span></h3>
+        <canvas class="dbg-canvas" id="dbg-bg" width="256" height="256" aria-label="Background tile map, the outlined box is the visible screen"></canvas>
+        <dl class="dbg-regs" id="dbg-ppu"></dl>
+      </article>
+
+      <article class="dbg-card" aria-labelledby="dbg-tiles-title">
+        <h3 id="dbg-tiles-title">Tile data <span>384 tiles in VRAM</span></h3>
+        <canvas class="dbg-canvas" id="dbg-tiles" width="128" height="192" aria-label="Every tile in video RAM"></canvas>
+      </article>
+
+      <article class="dbg-card" aria-labelledby="dbg-oam-title">
+        <h3 id="dbg-oam-title">Sprites <span id="dbg-oam-count">40 in OAM</span></h3>
+        <canvas class="dbg-canvas" id="dbg-oam" width="80" height="90" aria-label="The 40 sprite slots, faded ones are off screen"></canvas>
+      </article>
+
+      <article class="dbg-card" aria-labelledby="dbg-cart-title">
+        <h3 id="dbg-cart-title">Cartridge and timing</h3>
+        <dl class="dbg-regs" id="dbg-cart"></dl>
+        <dl class="dbg-regs" id="dbg-timer"></dl>
+      </article>
+    </div>
+
+    <p class="note fine">No commercial ROMs are hosted here, load a cartridge you own. Audio and Game Boy Color are not emulated yet.</p>
+    <p class="note fine" id="demo-credit" hidden>Demo game: <a href="https://github.com/pinobatch/libbet">Libbet and the Magic Floor</a> by Damian Yerrick, zlib License, unmodified.</p>
   </section>
 </body>
 </html>

@@ -19,6 +19,7 @@
 
 /* Inter-component Headers */
 #include "gameboy.hpp"
+#include "opcode_names.hpp"
 
 /* Intra-component Headers */
 
@@ -42,9 +43,84 @@ Config config = {
   false,  // exit_on_infinite_jr
 };
 
+/** @brief  Slots in the gb_debug_state() array, app.js mirrors this order */
+enum DebugSlot : u32 {
+  DBG_PC,
+  DBG_SP,
+  DBG_AF,
+  DBG_BC,
+  DBG_DE,
+  DBG_HL,
+  DBG_IME,
+  DBG_HALTED,
+  DBG_IE,
+  DBG_IF,
+  DBG_OPCODE,  /**< Byte at PC */
+  DBG_OPERAND, /**< Byte at PC + 1, the CB opcode when OPCODE is 0xCB */
+  DBG_LCDC,
+  DBG_STAT,
+  DBG_LY,
+  DBG_LYC,
+  DBG_SCY,
+  DBG_SCX,
+  DBG_WY,
+  DBG_WX,
+  DBG_BGP,
+  DBG_OBP0,
+  DBG_OBP1,
+  DBG_DIV,
+  DBG_TIMA,
+  DBG_TMA,
+  DBG_TAC,
+  DBG_MAPPER, /**< Mapper enum value */
+  DBG_ROM_BANK,
+  DBG_ROM_BANKS,
+  DBG_RAM_BANK,
+  DBG_CYCLES, /**< M-cycles run by the last gb_run_frame, capped at 0xFFFF */
+  DBG_SLOT_COUNT,
+};
+
 std::unique_ptr<Gameboy> gameboy; /**< Loaded console, null until a ROM loads */
 u8 rgba[PIXEL_COUNT * 4U];        /**< Last frame as RGBA, read by JS */
 u32 palette = 0U;                 /**< Index into PALETTES */
+u16 debug_state[DBG_SLOT_COUNT];  /**< Snapshot filled by gb_debug_state */
+u32 last_cycles = 0U;             /**< M-cycles from the last frame */
+
+/* Fill debug_state from the CPU, IO registers and cartridge, reads have no side effects */
+void s_fill_debug(Gameboy &gb) {
+  CPU &cpu = gb.get_cpu();
+  MemoryController &mem = gb.get_memory_controller();
+  Cartridge &cart = gb.get_cartridge();
+  const u16 pc = cpu.pc.get();
+
+  debug_state[DBG_PC] = pc;
+  debug_state[DBG_SP] = cpu.sp.get();
+  debug_state[DBG_AF] = cpu.af.get();
+  debug_state[DBG_BC] = cpu.bc.get();
+  debug_state[DBG_DE] = cpu.de.get();
+  debug_state[DBG_HL] = cpu.hl.get();
+  debug_state[DBG_IME] = cpu.interrupts_enabled ? 1U : 0U;
+  debug_state[DBG_HALTED] = cpu.halted ? 1U : 0U;
+  debug_state[DBG_IE] = cpu.interrupt_enabled_reg.get();
+  debug_state[DBG_IF] = cpu.interrupt_flag.get();
+  debug_state[DBG_OPCODE] = mem.read(pc);
+  debug_state[DBG_OPERAND] = mem.read(static_cast<u16>(pc + 1U));
+
+  /* PPU registers in slot order, LCDC through OBP1, then the timer at 0xFF04 - 0xFF07 */
+  constexpr u16 PPU_REGS[] = { 0xFF40U, 0xFF41U, 0xFF44U, 0xFF45U, 0xFF42U, 0xFF43U, 0xFF4AU, 0xFF4BU, 0xFF47U, 0xFF48U, 0xFF49U };
+  for (u32 i = 0U; i < sizeof(PPU_REGS) / sizeof(PPU_REGS[0]); i++) {
+    debug_state[DBG_LCDC + i] = mem.read_io(PPU_REGS[i]);
+  }
+  for (u32 i = 0U; i < 4U; i++) {
+    debug_state[DBG_DIV + i] = mem.read_io(0xFF04U + i);
+  }
+
+  debug_state[DBG_MAPPER] = static_cast<u16>(cart.get_mapper());
+  debug_state[DBG_ROM_BANK] = cart.get_rom_bank();
+  debug_state[DBG_ROM_BANKS] = cart.get_rom_bank_count();
+  debug_state[DBG_RAM_BANK] = cart.get_ram_bank();
+  debug_state[DBG_CYCLES] = last_cycles > 0xFFFFU ? 0xFFFFU : last_cycles;
+}
 
 /* Map shades through the active palette into rgba */
 void s_fill_rgba(Framebuffer &fb) {
@@ -83,7 +159,8 @@ EMSCRIPTEN_KEEPALIVE int gb_load_rom(const u8 *data, u32 size) {
  * @return  M-cycles executed, 0 when no ROM is loaded
  */
 EMSCRIPTEN_KEEPALIVE u32 gb_run_frame() {
-  return gameboy ? gameboy->run_frame() : 0U;
+  last_cycles = gameboy ? gameboy->run_frame() : 0U;
+  return last_cycles;
 }
 
 /**
@@ -150,6 +227,59 @@ EMSCRIPTEN_KEEPALIVE u8 *gb_save_data() {
  */
 EMSCRIPTEN_KEEPALIVE const char *gb_title() {
   return gameboy ? gameboy->get_cartridge().get_title().c_str() : "";
+}
+
+/**
+ * @brief   Snapshot the CPU, PPU, timer and cartridge state for the debug panels
+ * @return  Pointer to DBG_SLOT_COUNT u16 values in DebugSlot order, all zero before a ROM loads
+ */
+EMSCRIPTEN_KEEPALIVE const u16 *gb_debug_state() {
+  if (gameboy) {
+    s_fill_debug(*gameboy);
+  }
+  return debug_state;
+}
+
+/**
+ * @brief   Get the number of slots gb_debug_state fills, so JS can check its copy of the layout
+ * @return  DBG_SLOT_COUNT
+ */
+EMSCRIPTEN_KEEPALIVE u32 gb_debug_slots() {
+  return DBG_SLOT_COUNT;
+}
+
+/**
+ * @brief   Get video RAM, tile data at 0x8000 - 0x97FF and the two tile maps after it
+ * @return  Pointer to 8 KB in WASM memory, nullptr before a ROM loads
+ */
+EMSCRIPTEN_KEEPALIVE const u8 *gb_vram() {
+  return gameboy ? gameboy->get_memory_controller().get_vram().data() : nullptr;
+}
+
+/**
+ * @brief   Get the sprite attribute table
+ * @return  Pointer to 160 bytes (40 sprites of Y, X, tile, flags), nullptr before a ROM loads
+ */
+EMSCRIPTEN_KEEPALIVE const u8 *gb_oam() {
+  return gameboy ? gameboy->get_memory_controller().get_oam().data() : nullptr;
+}
+
+/**
+ * @brief   Get the active palette so debug views match the screen
+ * @return  Pointer to 4 RGBA shades, lightest first
+ */
+EMSCRIPTEN_KEEPALIVE const u8 *gb_shades() {
+  return &PALETTES[palette][0][0];
+}
+
+/**
+ * @brief   Get an instruction mnemonic
+ * @param   opcode Opcode byte
+ * @param   cb Non-zero to look up the 0xCB prefixed table
+ * @return  NUL terminated mnemonic, for example "LD A,(HL)"
+ */
+EMSCRIPTEN_KEEPALIVE const char *gb_opcode_name(u32 opcode, int cb) {
+  return (cb ? opcode_cb_names : opcode_names)[opcode & 0xFFU].c_str();
 }
 
 }  // extern "C"

@@ -234,6 +234,38 @@ class Cartridge {
   bool has_battery() const;
 
   /**
+   * @brief   Get the banking controller family
+   * @return  Mapper parsed from the header
+   */
+  Mapper get_mapper() const {
+    return mapper;
+  }
+
+  /**
+   * @brief   Get the ROM bank mapped at 0x4000 - 0x7FFF
+   * @return  Bank number before wrapping to the ROM size
+   */
+  u32 get_rom_bank() const {
+    return high_rom_bank();
+  }
+
+  /**
+   * @brief   Get the selected RAM bank or MBC3 RTC register
+   * @return  Bank register value
+   */
+  u8 get_ram_bank() const {
+    return ram_bank;
+  }
+
+  /**
+   * @brief   Get the ROM size in 16 KB banks
+   * @return  Bank count, 0 before a ROM is loaded
+   */
+  u32 get_rom_bank_count() const {
+    return rom_data.size() / 0x4000U;
+  }
+
+  /**
    * @brief   Load battery RAM from a .sav file, missing files are ignored
    * @param   path Save file path
    */
