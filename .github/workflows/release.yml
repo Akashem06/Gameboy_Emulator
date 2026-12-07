@@ -1,0 +1,82 @@
+# @file   release.yml
+#
+#  @brief  On a v* tag, build the Windows zip (cross-compiled) and Linux tarball and attach them to a release
+#
+#  @date   2026-12-07
+#  @author Aryan Kashem
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install mingw-w64 and SDL2
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build mingw-w64
+          bash tools/fetch_sdl2_mingw.sh
+
+      - name: Build
+        run: |
+          cmake -B build-win -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
+          cmake --build build-win
+
+      - name: Package
+        run: |
+          mkdir -p dist/Gameboy
+          cp build-win/Gameboy.exe build-win/SDL2.dll dist/Gameboy/
+          cp packaging/README.txt dist/Gameboy/
+          cd dist && zip -r Gameboy-Windows.zip Gameboy
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Gameboy-Windows
+          path: dist/Gameboy-Windows.zip
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build libsdl2-dev
+          cmake -B build -G Ninja
+          cmake --build build
+
+      - name: Package
+        run: |
+          mkdir -p dist/Gameboy
+          cp build/gameboy_emulator packaging/README.txt dist/Gameboy/
+          tar -czf dist/Gameboy-Linux.tar.gz -C dist Gameboy
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Gameboy-Linux
+          path: dist/Gameboy-Linux.tar.gz
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            dist/Gameboy-Windows.zip
+            dist/Gameboy-Linux.tar.gz

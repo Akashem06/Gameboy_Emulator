@@ -1,0 +1,27 @@
+# @file   ci.yml
+#
+#  @brief  Build the desktop emulator on Linux and run the blargg cpu_instrs tests
+#
+#  @date   2026-12-07
+#  @author Aryan Kashem
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libsdl2-dev zlib1g-dev
+
+      - name: Build
+        run: cmake -B build -G Ninja && cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
