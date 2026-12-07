@@ -1,3 +1,17 @@
+/************************************************************************************************
+ * @file   framebuffer.cpp
+ *
+ * @brief  160x144 shade buffer
+ *
+ * @date   2025-06-07
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
+
+/* Intra-component Headers */
 #include "framebuffer.hpp"
 
 Framebuffer::Framebuffer() {

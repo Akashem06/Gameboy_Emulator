@@ -1,3 +1,17 @@
+/************************************************************************************************
+ * @file   log.cpp
+ *
+ * @brief  Levelled, coloured logger
+ *
+ * @date   2025-06-07
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
+
+/* Intra-component Headers */
 #include "log.hpp"
 
 const char *Logger::short_file_name(const char *file) {
@@ -87,6 +101,7 @@ void Logger::log(LogLevel level, const char *file, int line, const char *fmt, ..
   std::string msg = format_string(fmt, args);
   va_end(args);
 
+  /* Errors go to stderr so they survive stdout redirection */
   FILE *output_stream = (level >= LogLevel::ERROR) ? stderr : stdout;
 
   std::lock_guard<std::mutex> lock(log_mutex);

@@ -1,11 +1,27 @@
-#include "cartridge.hpp"
+/************************************************************************************************
+ * @file   cartridge.cpp
+ *
+ * @brief  Cartridge header parsing, MBC banking and battery RAM
+ *
+ * @date   2024-11-24
+ * @author Aryan Kashem
+ ************************************************************************************************/
 
+/* Standard library Headers */
+#include <fstream>
+#include <stdexcept>
+#include <utility>
+
+/* Inter-component Headers */
 #include "files.hpp"
 #include "gameboy.hpp"
 #include "log.hpp"
 
+/* Intra-component Headers */
+#include "cartridge.hpp"
+
 static std::string s_getTitle(std::vector<u8> &rom_data) {
-  char name[CARTRIDGE_TITLE_LENGTH] = { 0U };
+  char name[CARTRIDGE_TITLE_LENGTH + 1U] = { 0U };
   for (u8 i = 0U; i < CARTRIDGE_TITLE_LENGTH; i++) {
     name[i] = static_cast<char>(rom_data[CartridgeHeader::title + i]);
   }
@@ -200,6 +216,30 @@ static bool s_checkHeaderChecksum(std::vector<u8> &rom_data) {
   return true;
 }
 
+static Mapper s_getMapper(CartridgeType type) {
+  switch (type) {
+    case CartridgeType::MBC1:
+    case CartridgeType::MBC1__RAM:
+    case CartridgeType::MCB1__RAM__BATT:
+      return Mapper::MBC1;
+    case CartridgeType::MBC3:
+    case CartridgeType::MCB3__RAM:
+    case CartridgeType::MCB3__RAM__BATT:
+    case CartridgeType::MCB3__TIMER__BATT:
+    case CartridgeType::MCB3__TIMER__RAM__BATT:
+      return Mapper::MBC3;
+    case CartridgeType::MBC5:
+    case CartridgeType::MCB5__RAM:
+    case CartridgeType::MCB5__RAM__BATT:
+    case CartridgeType::MCB5__RUMBLE:
+    case CartridgeType::MCB5__RUMBLE__RAM:
+    case CartridgeType::MCB5__RUMBLE__RAM__BATT:
+      return Mapper::MBC5;
+    default:
+      return Mapper::NONE;
+  }
+}
+
 u32 Cartridge::getRAMByteSize() const {
   switch (ram_size) {
     case RAMSize::SIZE_2KB:
@@ -226,11 +266,34 @@ Cartridge::Cartridge() {
   header_checksum = 0U;
   supports_cgb = false;
   supports_sgb = false;
+  mapper = Mapper::NONE;
+  rom_bank = 1U;
+  ram_bank = 0U;
+  mbc1_bank2 = 0U;
+  mbc1_mode = false;
+  ram_enabled = false;
 };
 
 bool Cartridge::readInfo(const std::string &filename) {
-  File::read_file(filename, rom_data);
+  std::vector<u8> rom;
+  try {
+    File::read_file(filename, rom);
+  } catch (const std::exception &e) {
+    log_error("%s\n", e.what());
+    return false;
+  }
 
+  return load(std::move(rom));
+}
+
+bool Cartridge::load(std::vector<u8> rom) {
+  /* Anything shorter than the header can't be a cartridge */
+  if (rom.size() <= CartridgeHeader::global_checksum + 1U) {
+    log_error("ROM too small (%u bytes)\n", static_cast<u32>(rom.size()));
+    return false;
+  }
+
+  rom_data = std::move(rom);
   if (!s_checkHeaderChecksum(rom_data)) {
     log_error("Invalid header checksum.\n");
   }
@@ -244,7 +307,8 @@ bool Cartridge::readInfo(const std::string &filename) {
   supports_cgb = rom_data[CartridgeHeader::cgb_flag] == 0x80U || rom_data[CartridgeHeader::cgb_flag] == 0xC0U ? true : false;
   supports_sgb = rom_data[CartridgeHeader::sgb_flag] == 0x03U ? true : false;
 
-  ram_banks.resize(getRAMByteSize(), 0U);
+  mapper = s_getMapper(type);
+  ram_banks.assign(getRAMByteSize(), 0U);
 
   log_debug("Name: %s\n\r", title.c_str());
   log_debug("Type: %d\n", (int)type);
@@ -254,68 +318,169 @@ bool Cartridge::readInfo(const std::string &filename) {
   return true;
 }
 
-u8 Cartridge::readROM(const Address address) {
-  if (MEMORY_IN_RANGE(address, 0U, 0x3FFFU)) {
-    return rom_data[address];
-  } else if (MEMORY_IN_RANGE(address, 0x4000U, 0x7FFFU)) {
-    u16 banked_address = (current_rom_bank * 0x4000U) + (address - 0x4000U);
+bool Cartridge::has_battery() const {
+  switch (type) {
+    case CartridgeType::ROM__RAM__BATT:
+    case CartridgeType::MCB1__RAM__BATT:
+    case CartridgeType::MCB3__RAM__BATT:
+    case CartridgeType::MCB3__TIMER__BATT:
+    case CartridgeType::MCB3__TIMER__RAM__BATT:
+    case CartridgeType::MCB5__RAM__BATT:
+    case CartridgeType::MCB5__RUMBLE__RAM__BATT:
+      return true;
+    default:
+      return false;
+  }
+}
 
-    if (banked_address < rom_data.size()) {
-      return rom_data[banked_address];
-    }
+const std::string &Cartridge::get_title() const {
+  return title;
+}
+
+std::vector<u8> &Cartridge::get_ram() {
+  return ram_banks;
+}
+
+void Cartridge::load_save(const std::string &path) {
+  std::ifstream file(path, std::ios::binary);
+  if (!has_battery() || ram_banks.empty() || !file) {
+    return;
   }
 
-  return 0xFFU;
+  file.read(reinterpret_cast<char *>(ram_banks.data()), ram_banks.size());
+  log_info("Loaded save %s\n", path.c_str());
+}
+
+void Cartridge::write_save(const std::string &path) {
+  if (!has_battery() || ram_banks.empty()) {
+    return;
+  }
+
+  std::ofstream file(path, std::ios::binary);
+  file.write(reinterpret_cast<const char *>(ram_banks.data()), ram_banks.size());
+  log_info("Wrote save %s\n", path.c_str());
+}
+
+u8 Cartridge::read_rom_bank(u32 bank, Address address) {
+  u32 bank_count = rom_data.size() / 0x4000U;
+  if (bank_count == 0U) {
+    return 0xFFU;
+  }
+
+  /* Bank numbers wrap to the ROM size, unused high bits are not wired */
+  u32 offset = ((bank % bank_count) * 0x4000U) + (address & 0x3FFFU);
+  return rom_data[offset];
+}
+
+u32 Cartridge::low_rom_bank() const {
+  return (mapper == Mapper::MBC1 && mbc1_mode) ? (mbc1_bank2 << 5U) : 0U;
+}
+
+u32 Cartridge::high_rom_bank() const {
+  return (mapper == Mapper::MBC1) ? ((mbc1_bank2 << 5U) | rom_bank) : rom_bank;
+}
+
+u8 Cartridge::readROM(const Address address) {
+  if (MEMORY_IN_RANGE(address, 0x0000U, 0x3FFFU)) {
+    return read_rom_bank(low_rom_bank(), address);
+  }
+
+  return read_rom_bank(high_rom_bank(), address);
 }
 
 void Cartridge::writeROM(const Address address, u8 byte) {
-  switch (type) {
-    case CartridgeType::MBC1:
-    case CartridgeType::MBC1__RAM:
-    case CartridgeType::MCB1__RAM__BATT:
-      if (MEMORY_IN_RANGE(address, 0, 0x2000U)) {
-        ram_enabled = (byte & 0x0F) == 0x0A;
-      } else if (MEMORY_IN_RANGE(address, 0x2000U, 0x4000U)) {
-        current_rom_bank = byte & 0x1F;
-
-        // ROM bank 0 is not allowed
-        if (current_rom_bank == 0) {
-          current_rom_bank = 1;
-        }
-
-      } else if (MEMORY_IN_RANGE(address, 0x4000U, 0x6000U)) {
-        current_ram_bank = byte & 0x03;
-      }
+  switch (mapper) {
+    case Mapper::MBC1:
+      write_mbc1(address, byte);
       break;
-
+    case Mapper::MBC3:
+      write_mbc3(address, byte);
+      break;
+    case Mapper::MBC5:
+      write_mbc5(address, byte);
+      break;
     default:
       break;
   }
 }
 
+void Cartridge::write_mbc1(const Address address, u8 byte) {
+  /* Registers by range, RAM enable / ROM bank low 5 bits / bank2 (2 bits) / banking mode */
+  if (MEMORY_IN_RANGE(address, 0x0000U, 0x1FFFU)) {
+    ram_enabled = (byte & 0x0FU) == 0x0AU;
+  } else if (MEMORY_IN_RANGE(address, 0x2000U, 0x3FFFU)) {
+    rom_bank = byte & 0x1FU;
+    if (rom_bank == 0U) {
+      rom_bank = 1U;
+    }
+  } else if (MEMORY_IN_RANGE(address, 0x4000U, 0x5FFFU)) {
+    mbc1_bank2 = byte & 0x03U;
+  } else {
+    mbc1_mode = byte & 0x01U;
+  }
+}
+
+void Cartridge::write_mbc3(const Address address, u8 byte) {
+  /* Registers by range, RAM and RTC enable / ROM bank (7 bits) / RAM bank or RTC select */
+  if (MEMORY_IN_RANGE(address, 0x0000U, 0x1FFFU)) {
+    ram_enabled = (byte & 0x0FU) == 0x0AU;
+  } else if (MEMORY_IN_RANGE(address, 0x2000U, 0x3FFFU)) {
+    rom_bank = byte & 0x7FU;
+    if (rom_bank == 0U) {
+      rom_bank = 1U;
+    }
+  } else if (MEMORY_IN_RANGE(address, 0x4000U, 0x5FFFU)) {
+    ram_bank = byte;  // 0x00 - 0x03 RAM bank, 0x08 - 0x0C RTC register
+  }
+  /* 0x6000 - 0x7FFF latches the RTC, the clock is stubbed so there is nothing to do */
+}
+
+void Cartridge::write_mbc5(const Address address, u8 byte) {
+  /* Registers by range, RAM enable / ROM bank low 8 bits / ROM bank bit 8 / RAM bank (4 bits) */
+  if (MEMORY_IN_RANGE(address, 0x0000U, 0x1FFFU)) {
+    ram_enabled = (byte & 0x0FU) == 0x0AU;
+  } else if (MEMORY_IN_RANGE(address, 0x2000U, 0x2FFFU)) {
+    rom_bank = (rom_bank & 0x100U) | byte;
+  } else if (MEMORY_IN_RANGE(address, 0x3000U, 0x3FFFU)) {
+    rom_bank = (rom_bank & 0xFFU) | ((byte & 0x01U) << 8U);
+  } else if (MEMORY_IN_RANGE(address, 0x4000U, 0x5FFFU)) {
+    ram_bank = byte & 0x0FU;
+  }
+}
+
+bool Cartridge::rtc_selected() const {
+  return mapper == Mapper::MBC3 && ram_bank >= 0x08U;
+}
+
+u8 *Cartridge::ram_byte(const Address address) {
+  if (!ram_enabled || !MEMORY_IN_RANGE(address, 0xA000U, 0xBFFFU)) {
+    return nullptr;
+  }
+
+  if (rtc_selected()) {
+    u8 index = ram_bank - 0x08U;
+    return index < RTC_REGISTER_COUNT ? &rtc_registers[index] : nullptr;
+  }
+
+  /* MBC1 only banks RAM through bank2 in mode 1 */
+  u32 bank = ram_bank;
+  if (mapper == Mapper::MBC1) {
+    bank = mbc1_mode ? mbc1_bank2 : 0U;
+  }
+
+  u32 ram_address = (bank * 0x2000U) + (address - 0xA000U);
+  return ram_address < ram_banks.size() ? &ram_banks[ram_address] : nullptr;
+}
+
 u8 Cartridge::readRAM(const Address address) {
-  if (!ram_enabled || ram_banks.empty()) {
-    return 0xFFU;
-  }
-
-  u16 ram_address = (current_ram_bank * 0x2000U) + (address - 0xA000U);
-
-  if (MEMORY_IN_RANGE(address, 0xA000U, 0xC000U) && ram_address < ram_banks.size()) {
-    return ram_banks[ram_address];
-  }
-
-  return 0xFFU;
+  u8 *byte = ram_byte(address);
+  return byte != nullptr ? *byte : 0xFFU;
 }
 
 void Cartridge::writeRAM(const Address address, u8 byte) {
-  if (!ram_enabled || ram_banks.empty()) {
-    return;
-  }
-
-  u16 ram_address = (current_ram_bank * 0x2000U) + (address - 0xA000U);
-
-  if (MEMORY_IN_RANGE(address, 0xA000U, 0xC000U) && ram_address < ram_banks.size()) {
-    ram_banks[ram_address] = byte;
+  u8 *target = ram_byte(address);
+  if (target != nullptr) {
+    *target = byte;
   }
 }
 

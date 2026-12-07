@@ -1,21 +1,45 @@
 #pragma once
 
+/************************************************************************************************
+ * @file   cpu.hpp
+ *
+ * @brief  Header file for the Sharp LR35902 CPU
+ *
+ * @date   2024-11-24
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "common.hpp"
-#include "interrupts.hpp"
 #include "memory_controller.hpp"
-#include "opcode_handler.hpp"
 #include "register.hpp"
 
-/* https://gbdev.io/pandocs/CPU_Registers_and_Flags.html */
+/* Intra-component Headers */
+#include "interrupts.hpp"
+#include "opcode_handler.hpp"
+
+/**
+ * @defgroup CPU
+ * @brief    Sharp LR35902 CPU
+ * @{
+ */
 
 class Gameboy;
 
+/**
+ * @class   CPU
+ * @brief   Sharp LR35902 registers, flags, stack and interrupt dispatch
+ * @details Registers and flags follow https://gbdev.io/pandocs/CPU_Registers_and_Flags.html.
+ *          Instruction logic lives in OpcodeHandler, which is a friend so it can reach the 8-bit registers
+ */
 class CPU {
  private:
-  Gameboy *gameboy = nullptr;
+  Gameboy *gameboy = nullptr; /**< Owning emulator, set by set_gameboy() */
 
-  Register8 a; /**< Register A */
-  Register8 f; /**< Register F */
+  Register8 a; /**< Accumulator */
+  Register8 f; /**< Flags (Z N H C in bits 7 - 4) */
   Register8 b; /**< Register B */
   Register8 c; /**< Register C */
   Register8 d; /**< Register D */
@@ -23,69 +47,115 @@ class CPU {
   Register8 h; /**< Register H */
   Register8 l; /**< Register L */
 
-  OpcodeHandler opcode_handler;
+  OpcodeHandler opcode_handler; /**< Decodes and runs each opcode */
 
-  u32 cycles = 0U;
+  u32 cycles = 0U; /**< M-cycles run since init */
 
-  // --- Internal Helper Functions ---
-  // Fetching
-  u8 fetch8();                           // Fetch one byte from memory at PC
-  u16 fetch16();                         // Fetch two bytes from memory at PC
-  u8 read8(u16 address);                 // Read one byte from memory at address
-  u16 read16(u16 address);               // Read two bytes from memory at address
-  void write8(u16 address, u8 value);    // Write one byte to memory
-  void write16(u16 address, u16 value);  // Write two bytes to memory
+  u8 fetch8();
+  u16 fetch16();
+  u8 read8(u16 address);
+  u16 read16(u16 address);
+  void write8(u16 address, u8 value);
+  void write16(u16 address, u16 value);
 
-  // Instruction Execution
-  u32 execute(u8 opcode);     // Execute the instruction at PC
+  u32 execute(u8 opcode);
 
-  // Interrupt Handling
-  void handle_interrupts();  // Check and handle pending interrupts
-  bool handle_interrupt(interrupts::flags flag, interrupts::vector vector, u8 fired_interrupts);
+  bool handle_interrupts();
+  u8 pending_interrupts() const;
+  void apply_scheduled_ime(bool was_scheduled);
 
  public:
- friend OpcodeHandler;
-  Register8 interrupt_flag;
-  Register8 interrupt_enabled_reg;
-  bool interrupts_enabled = false;
-  bool halted = false;
-  bool branch_taken = false;
+  friend OpcodeHandler;
 
-  RegisterPair af; /**< Accumlator & Flags */
-  RegisterPair bc; /**< B - 8-bit HI, C - 8-bit LO */
-  RegisterPair de; /**< D - 8-bit HI, E - 8-bit LO */
-  RegisterPair hl; /**< H - 8-bit HI, L - 8-bit LO */
-  Register16 sp;   /**< Stack Pointer */
-  Register16 pc;   /**< Program Counter */
+  Register8 interrupt_flag;        /**< IF (0xFF0F), requested interrupts */
+  Register8 interrupt_enabled_reg; /**< IE (0xFFFF), enabled interrupts */
+  bool interrupts_enabled = false; /**< IME, master interrupt enable */
+  bool ime_scheduled = false;      /**< Set by EI, IME turns on after the next instruction */
+  bool halted = false;             /**< Set by HALT, cleared by any pending interrupt */
+  bool branch_taken = false;       /**< Last conditional instruction branched, picks the cycle table */
 
+  RegisterPair af; /**< Accumulator and flags */
+  RegisterPair bc; /**< B high, C low */
+  RegisterPair de; /**< D high, E low */
+  RegisterPair hl; /**< H high, L low */
+  Register16 sp;   /**< Stack pointer */
+  Register16 pc;   /**< Program counter */
+
+  /**
+   * @brief   Construct a CPU with the register pairs bound to their 8-bit halves
+   */
   CPU();
 
+  /**
+   * @brief   Load the register values the boot ROM leaves behind
+   */
   void init();
+
+  /**
+   * @brief   Run one instruction, interrupt dispatch or halted cycle
+   * @return  M-cycles taken
+   */
   u32 step();
 
+  /** @brief  Set or clear the zero flag (Z) */
   void set_zero(bool value);
+  /** @brief  Set or clear the subtract flag (N) */
   void set_subtract(bool value);
+  /** @brief  Set or clear the half carry flag (H) */
   void set_half_carry(bool value);
+  /** @brief  Set or clear the carry flag (C) */
   void set_carry(bool value);
+  /** @brief  Read the zero flag (Z) */
   bool get_zero();
+  /** @brief  Read the subtract flag (N) */
   bool get_subtract();
+  /** @brief  Read the half carry flag (H) */
   bool get_half_carry();
+  /** @brief  Read the carry flag (C) */
   bool get_carry();
 
+  /**
+   * @brief   Push a word, high byte first, and move SP down by 2
+   * @param   value Word to push
+   */
   void stack_push_16(u16 value);
+
+  /**
+   * @brief   Pop a word and move SP up by 2
+   * @return  Popped word
+   */
   u16 stack_pop_16();
 
+  /** @brief  Read the immediate byte at PC and advance PC */
   u8 get_byte_from_pc();
+  /** @brief  Read the immediate byte at PC as a signed offset and advance PC */
   i8 get_signed_byte_from_pc();
+  /** @brief  Read the little endian immediate word at PC and advance PC by 2 */
   u16 get_word_from_pc();
 
+  /**
+   * @brief   Test a branch condition against the flags and record it in branch_taken
+   * @param   condition Condition to test
+   * @return  True if the branch should be taken
+   */
   bool is_condition(Condition condition);
 
-  void request_interrupt(u8 interrupt_bit);  // Request a specific interrupt
+  /**
+   * @brief   Request an interrupt by setting its bit in IF
+   * @param   flag Interrupt mask, not a bit index
+   */
+  void request_interrupt(interrupts::flags flag);
 
+  /**
+   * @brief   Point the CPU at the emulator that owns it
+   * @param   gb Owning emulator
+   */
   void set_gameboy(Gameboy *gb);
 
+  /** @brief  Get the opcode handler */
   OpcodeHandler &get_opcode_handler() {
     return opcode_handler;
   }
 };
+
+/** @} */

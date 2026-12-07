@@ -1,8 +1,21 @@
-#include "opcode_handler.hpp"
+/************************************************************************************************
+ * @file   opcode_handler.cpp
+ *
+ * @brief  Opcode dispatch tables
+ *
+ * @date   2025-06-01
+ * @author Aryan Kashem
+ ************************************************************************************************/
 
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "gameboy.hpp"
 #include "log.hpp"
+
+/* Intra-component Headers */
 #include "opcode_cycles.hpp"
+#include "opcode_handler.hpp"
 #include "opcode_names.hpp"
 
 OpcodeHandler::OpcodeHandler() {}
@@ -10,11 +23,6 @@ OpcodeHandler::OpcodeHandler() {}
 // clang-format off
 
 Cycles OpcodeHandler::handle_opcode(u8 opcode) {
-
-  // log_trace("%s (0x%x), Program counter: %u\r\n", opcode_names[opcode].c_str(), opcode, gameboy->get_cpu().pc);
-  // log_trace("Registers before execution: A=0x%02X F=0x%02X B=0x%02X C=0x%02X D=0x%02X E=0x%02X H=0x%02X L=0x%02X SP=0x%04X\r\n", 
-  // gameboy->get_cpu().a, gameboy->get_cpu().f, gameboy->get_cpu().b, gameboy->get_cpu().c, gameboy->get_cpu().d, gameboy->get_cpu().e, gameboy->get_cpu().h, gameboy->get_cpu().l, gameboy->get_cpu().sp);
-
   switch (opcode) {
         case 0x00U: opcode_00(); break; case 0x01U: opcode_01(); break; case 0x02U: opcode_02(); break; case 0x03U: opcode_03(); break; case 0x04U: opcode_04(); break; case 0x05U: opcode_05(); break; case 0x06U: opcode_06(); break; case 0x07U: opcode_07(); break; case 0x08U: opcode_08(); break; case 0x09U: opcode_09(); break; case 0x0AU: opcode_0A(); break; case 0x0BU: opcode_0B(); break; case 0x0CU: opcode_0C(); break; case 0x0DU: opcode_0D(); break; case 0x0EU: opcode_0E(); break; case 0x0FU: opcode_0F(); break;
         case 0x10U: opcode_10(); break; case 0x11U: opcode_11(); break; case 0x12U: opcode_12(); break; case 0x13U: opcode_13(); break; case 0x14U: opcode_14(); break; case 0x15U: opcode_15(); break; case 0x16U: opcode_16(); break; case 0x17U: opcode_17(); break; case 0x18U: opcode_18(); break; case 0x19U: opcode_19(); break; case 0x1AU: opcode_1A(); break; case 0x1BU: opcode_1B(); break; case 0x1CU: opcode_1C(); break; case 0x1DU: opcode_1D(); break; case 0x1EU: opcode_1E(); break; case 0x1FU: opcode_1F(); break;

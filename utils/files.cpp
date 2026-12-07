@@ -1,9 +1,22 @@
+/************************************************************************************************
+ * @file   files.cpp
+ *
+ * @brief  Binary file reading
+ *
+ * @date   2024-11-24
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+#include <fstream>
+#include <stdexcept>
+
+/* Inter-component Headers */
+
+/* Intra-component Headers */
 #include "files.hpp"
 
-#include <fstream>
-
 void File::read_file(const std::string &filename, std::vector<u8> &data) {
-  /* Open the file in binary mode */
   std::ifstream file(filename, std::ios::binary);
 
   if (!file) {

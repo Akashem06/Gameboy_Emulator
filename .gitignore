@@ -1,3 +1,6 @@
 .vscode/*
 build/
 ROM/*.gb
+ROM/*.sav
+deps/
+build-*/

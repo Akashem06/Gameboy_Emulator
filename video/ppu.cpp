@@ -1,7 +1,21 @@
-#include "ppu.hpp"
-#include "log.hpp"
+/************************************************************************************************
+ * @file   ppu.cpp
+ *
+ * @brief  PPU mode state machine and scanline timing
+ *
+ * @date   2024-11-24
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "cpu.hpp"
 #include "gameboy.hpp"
+#include "log.hpp"
+
+/* Intra-component Headers */
+#include "ppu.hpp"
 
 PPU::PPU() : lcd(), tile_renderer(), sprite_renderer(), framebuffer() {
   lcd.set_ppu(this);
@@ -10,10 +24,13 @@ PPU::PPU() : lcd(), tile_renderer(), sprite_renderer(), framebuffer() {
   sprite_renderer.set_ppu(this);
 
   current_mode = Mode::OAM_SEARCH;
+  mode_clock = 0U;
+  display_off = false;
+  frame_ready = false;
 }
 
 void PPU::tick(int cycles) {
-  int ppu_cycles = cycles * 4;
+  int ppu_cycles = cycles * 4;  // M-cycles to T-cycles
   for (int i = 0; i < ppu_cycles; i++) {
     step();
   }
@@ -21,13 +38,11 @@ void PPU::tick(int cycles) {
 
 void PPU::step() {
   if (!lcd.is_display_enabled()) {
-    mode_clock = 0;
-    lcd.ly.set(0);
-    set_mode(Mode::HBLANK);
-    log_warn("PPU is not enabled\r\n");
+    disable_display();
     return;
   }
 
+  display_off = false;
   mode_clock++;
   switch (current_mode) {
     case Mode::OAM_SEARCH:
@@ -35,44 +50,71 @@ void PPU::step() {
         set_mode(Mode::PIXEL_TRANSFER);
       }
       break;
+
     case Mode::PIXEL_TRANSFER:
-      if (mode_clock >= CLOCKS_PER_SCANLINE_OAM + CLOCKS_PER_SCANLINE_VRAM) {
-        set_mode(Mode::HBLANK);
+      if (mode_clock >= CLOCKS_PER_SCANLINE_VRAM) {
         render_scanline();
+        set_mode(Mode::HBLANK);
       }
       break;
-    
-  case Mode::HBLANK:
-  if (mode_clock >= CLOCKS_PER_SCANLINE) {
-    mode_clock = 0;
-    u8 new_ly = lcd.ly.get() + 1;
-    lcd.ly.set(new_ly);
-    lcd.update_status();
 
-    if (new_ly == VBLANK_START_LINE) {  // 144
-      set_mode(Mode::VBLANK);
-      gameboy->get_cpu().request_interrupt(static_cast<u8>(interrupts::flags::vblank));
-    } else {
-      set_mode(Mode::OAM_SEARCH);
-    }
+    case Mode::HBLANK:
+      if (mode_clock >= CLOCKS_PER_HBLANK) {
+        advance_line();
+        if (lcd.ly.get() == VBLANK_START_LINE) {
+          enter_vblank();
+        } else {
+          set_mode(Mode::OAM_SEARCH);
+        }
+      }
+      break;
+
+    case Mode::VBLANK:
+      if (mode_clock >= CLOCKS_PER_SCANLINE) {
+        mode_clock = 0U;
+        if (lcd.ly.get() == VBLANK_END_LINE) {
+          lcd.ly.set(0U);
+          lcd.update_status();
+          set_mode(Mode::OAM_SEARCH);
+        } else {
+          advance_line();
+        }
+      }
+      break;
   }
-  break;
+}
 
-case Mode::VBLANK:
-  if (mode_clock >= CLOCKS_PER_SCANLINE) {
-    mode_clock = 0;
-    u8 new_ly = lcd.ly.get() + 1;
+void PPU::advance_line() {
+  lcd.ly.set(lcd.ly.get() + 1U);
+  lcd.update_status();
+}
 
-    if (new_ly > VBLANK_END_LINE) {  // 153
-      new_ly = 0;
-      set_mode(Mode::OAM_SEARCH);
-    }
+void PPU::enter_vblank() {
+  set_mode(Mode::VBLANK);
+  tile_renderer.reset_window_line();
+  frame_ready = true;
+  gameboy->get_cpu().request_interrupt(interrupts::flags::vblank);
+}
 
-    lcd.ly.set(new_ly);
+void PPU::disable_display() {
+  if (display_off) {
+    return;
   }
-  break;
 
-  }
+  /* LCD off holds LY at 0 in mode 0, turning it back on starts a fresh frame in mode 2 */
+  display_off = true;
+  lcd.ly.set(0U);
+  lcd.stat.set(lcd.stat.get() & 0xFCU);
+  tile_renderer.reset_window_line();
+  current_mode = Mode::OAM_SEARCH;
+  mode_clock = 0U;
+  frame_ready = true;
+}
+
+bool PPU::take_frame_ready() {
+  bool ready = frame_ready;
+  frame_ready = false;
+  return ready;
 }
 
 void PPU::render_scanline() {
@@ -101,8 +143,31 @@ void PPU::set_mode(Mode mode) {
   }
 
   lcd.stat.set(stat_val);
+  request_mode_interrupt(mode);
+}
+
+void PPU::request_mode_interrupt(Mode mode) {
+  /* STAT bits 3, 4, 5 enable the HBlank, VBlank and OAM sources */
+  u8 source_bit = 0U;
+  switch (mode) {
+    case Mode::HBLANK:
+      source_bit = 0x08U;
+      break;
+    case Mode::VBLANK:
+      source_bit = 0x10U;
+      break;
+    case Mode::OAM_SEARCH:
+      source_bit = 0x20U;
+      break;
+    case Mode::PIXEL_TRANSFER:
+      return;
+  }
+
+  if (lcd.stat.get() & source_bit) {
+    gameboy->get_cpu().request_interrupt(interrupts::flags::lcdc_status);
+  }
 }
 
 void PPU::set_gameboy(Gameboy *gb) {
-    this->gameboy = gb;
+  this->gameboy = gb;
 }

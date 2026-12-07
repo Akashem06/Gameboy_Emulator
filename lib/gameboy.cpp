@@ -1,13 +1,21 @@
-#include "gameboy.hpp"
+/************************************************************************************************
+ * @file   gameboy.cpp
+ *
+ * @brief  Top level emulator, owns and steps every component
+ *
+ * @date   2024-11-24
+ * @author Aryan Kashem
+ ************************************************************************************************/
 
-#include <stdbool.h>
+/* Standard library Headers */
+#include <utility>
 
-#include <cstdio>
-
+/* Inter-component Headers */
 #include "common.hpp"
 #include "log.hpp"
-#include "sdl_ui.hpp"
-#include "sdl_ui_debugger.hpp"
+
+/* Intra-component Headers */
+#include "gameboy.hpp"
 
 Gameboy::Gameboy(Config *cfg) : cpu(), ppu(), mem_ctrl(), cartridge(), timer(), serial(), input() {
   cpu.set_gameboy(this);
@@ -24,66 +32,89 @@ Gameboy::Gameboy(Config *cfg) : cpu(), ppu(), mem_ctrl(), cartridge(), timer(), 
   paused = false;
   running = false;
   ticks = 0U;
+
+  apply_log_level();
 }
 
-int Gameboy::run(int argc, char **argv) {
-  if (argv == nullptr) {
-    return -1;
+void Gameboy::apply_log_level() {
+  if (config->disable_logs) {
+    global_logger.set_log_level(LogLevel::NONE);
+  } else if (config->trace) {
+    global_logger.set_log_level(LogLevel::TRACE);
+  } else {
+    global_logger.set_log_level(LogLevel::INFO);
+  }
+}
+
+bool Gameboy::load_rom(std::vector<u8> rom) {
+  if (!cartridge.load(std::move(rom))) {
+    return false;
   }
 
-  if (argc < 2) {
-    log_error("ERROR: Did not receive ROM file name\n");
-    return -2;
+  boot();
+  return true;
+}
+
+bool Gameboy::load_rom_file(const std::string &path) {
+  if (!cartridge.readInfo(path)) {
+    log_error("Failed to load ROM file: %s\n", path.c_str());
+    return false;
   }
 
-  if (!cartridge.readInfo(argv[1])) {
-    log_error("Failed to load ROM file: %s\n", argv[1]);
-    return -3;
-  }
+  boot();
+  return true;
+}
 
-  log_info("Cart loaded..\n");
+void Gameboy::boot() {
+  log_info("Cart loaded: %s\n", cartridge.get_title().c_str());
 
-  SDLUI ui = SDLUI();
-  SDLUI_Debugger debugger_disiplay = SDLUI_Debugger();
-
+  /* Boot ROM is skipped, CPU starts with post-boot register values */
   cpu.init();
+  mem_ctrl.disable_boot_rom();
 
   running = true;
   paused = false;
-  ticks = 0;
+  ticks = 0U;
+}
 
-  const int cycles_per_frame = 70224;  // Each frame has 70224 machine cycles
-  int accumulated_cycles = 0;
+u32 Gameboy::step() {
+  u16 pc_before = cpu.pc.get();
+  u32 cycles = cpu.step();
 
-  while (running) {
-    ui.handleEvents();
+  timer.tick(cycles);
+  ppu.tick(cycles);
+  ticks += cycles;
 
-    if (ui.abortEvent()) {
+  if (config->exit_on_infinite_jr && is_infinite_jr(pc_before)) {
+    running = false;
+  }
+
+  return cycles;
+}
+
+bool Gameboy::is_infinite_jr(u16 pc_before) {
+  /* JR -2 (0x18 0xFE) jumps back onto itself, blargg tests park here when done */
+  return cpu.pc.get() == pc_before && mem_ctrl.read(pc_before) == 0x18U && mem_ctrl.read(pc_before + 1U) == 0xFEU;
+}
+
+u32 Gameboy::run_frame() {
+  u32 frame_cycles = 0U;
+
+  /* Present on VBlank, fall back to a fixed budget while the LCD is off */
+  while (running && frame_cycles < CYCLES_PER_FRAME) {
+    frame_cycles += step();
+    if (ppu.take_frame_ready()) {
       break;
-    }
-
-    int cycles = cpu.step();
-  
-    timer.tick(cycles);
-    ppu.tick(cycles);
-
-    ticks += cycles;
-    accumulated_cycles += cycles;
-  
-    if (accumulated_cycles >= cycles_per_frame) {
-      // One frame complete -> render
-      ui.renderFrame(ppu.get_framebuffer());
-      debugger_disiplay.set_developer_name("Aryan Kashem's Gameboy");
-      debugger_disiplay.set_ly(ppu.get_lcd_ly().get());
-      debugger_disiplay.set_instruction_cycles(accumulated_cycles);
-      debugger_disiplay.set_status_text("Running");
-      debugger_disiplay.set_registers(cpu.af.get(), cpu.bc.get(), cpu.de.get(), cpu.hl.get(), cpu.sp.get(), cpu.pc.get());
-      debugger_disiplay.render();
-      accumulated_cycles -= cycles_per_frame;
     }
   }
 
-  return 0;
+  return frame_cycles;
+}
+
+void Gameboy::run_headless() {
+  while (running) {
+    step();
+  }
 }
 
 void Gameboy::reset() {

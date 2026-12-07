@@ -1,6 +1,20 @@
+/************************************************************************************************
+ * @file   register.cpp
+ *
+ * @brief  8-bit, 16-bit and paired register types
+ *
+ * @date   2025-06-01
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
+
+/* Intra-component Headers */
 #include "register.hpp"
 
-// Register 8 Class
+/* Register8 */
 
 u8 Register8::get() const {
   return val;
@@ -34,7 +48,7 @@ void Register8::decrement() {
   val--;
 }
 
-// Register 16 Class
+/* Register16 */
 
 u16 Register16::get() const {
   return val;
@@ -68,7 +82,7 @@ void Register16::decrement() {
   val--;
 }
 
-// Register Pair Class
+/* RegisterPair */
 
 RegisterPair::RegisterPair(Register8 &high, Register8 &low) : high_ref(high), low_ref(low) {}
 

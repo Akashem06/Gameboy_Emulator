@@ -1,8 +1,29 @@
 #pragma once
 
+/************************************************************************************************
+ * @file   opcode_names.hpp
+ *
+ * @brief  Mnemonics for every base opcode, used by tracing and the debugger
+ *
+ * @date   2025-06-01
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
 #include <array>
 #include <string>
 
+/* Inter-component Headers */
+
+/* Intra-component Headers */
+
+/**
+ * @defgroup OpcodeNames
+ * @brief    Opcode mnemonics for tracing and the debugger
+ * @{
+ */
+
+/** @brief  Mnemonic per base opcode */
 static const std::array<std::string, 256> opcode_names = { "NOP",
                                                            "LD BC,nn",
                                                            "LD (BC),A",
@@ -275,6 +296,7 @@ static const std::array<std::string, 256> opcode_names = { "NOP",
                                                            "CP n",
                                                            "RST 0x38" };
 
+/** @brief  Mnemonic per CB prefixed opcode */
 static const std::array<std::string, 256> opcode_cb_names = {
   "RLC B",   "RLC C",   "RLC D",   "RLC E",   "RLC H",   "RLC L",   "RLC (HL)",   "RLC A",
   "RRC B",   "RRC C",   "RRC D",   "RRC E",   "RRC H",   "RRC L",   "RRC (HL)",   "RRC A",
@@ -324,3 +346,5 @@ static const std::array<std::string, 256> opcode_cb_names = {
   "SET 6 B", "SET 6 C", "SET 6 D", "SET 6 E", "SET 6 H", "SET 6 L", "SET 6 (HL)", "SET 6 A",
   "SET 7 B", "SET 7 C", "SET 7 D", "SET 7 E", "SET 7 H", "SET 7 L", "SET 7 (HL)", "SET 7 A"
 };
+
+/** @} */

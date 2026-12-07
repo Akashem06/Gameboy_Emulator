@@ -1,70 +1,104 @@
+/************************************************************************************************
+ * @file   tile_renderer.cpp
+ *
+ * @brief  Background and window drawing per scanline
+ *
+ * @date   2025-07-05
+ * @author Aryan Kashem
+ ************************************************************************************************/
 
-#include "tile_renderer.hpp"
+/* Standard library Headers */
 
+/* Inter-component Headers */
 #include "gameboy.hpp"
 #include "memory_controller.hpp"
+
+/* Intra-component Headers */
 #include "ppu.hpp"
+#include "tile_renderer.hpp"
 
 TileRenderer::TileRenderer() {
+  /* Value left by the boot ROM */
   bgp.set(0xFCU);
 }
 
 void TileRenderer::render_scanline(u8 line) {
   render_background(line);
+  render_window(line);
+}
+
+void TileRenderer::reset_window_line() {
+  window_line = 0U;
+}
+
+u8 TileRenderer::get_bg_color_index(u8 x) const {
+  return x < Framebuffer::WIDTH ? bg_color_index[x] : 0U;
+}
+
+u8 TileRenderer::fetch_color_index(u16 map_addr, u8 x, u8 y) {
+  auto &mem = ppu->get_gameboy()->get_memory_controller();
+  u8 lcdc = ppu->get_lcd().lcdc.get();
+
+  u8 tile_number = mem.read(map_addr + ((y / 8U) * 32U) + (x / 8U));
+
+  /* LCDC bit 4 picks 0x8000 mode (index 0 to 255) or 0x8800 mode (index -128 to 127 around 0x9000) */
+  u16 tile_addr = 0U;
+  if (lcdc & 0x10U) {
+    tile_addr = 0x8000U + (tile_number * 16U);
+  } else {
+    tile_addr = 0x9000U + (static_cast<i8>(tile_number) * 16);
+  }
+
+  u16 row_addr = tile_addr + ((y % 8U) * 2U);
+  u8 byte1 = mem.read(row_addr);
+  u8 byte2 = mem.read(row_addr + 1U);
+
+  u8 bit = 7U - (x % 8U);
+  return (((byte2 >> bit) & 0x1U) << 1U) | ((byte1 >> bit) & 0x1U);
+}
+
+void TileRenderer::draw_pixel(u8 x, u8 line, u8 color_index) {
+  bg_color_index[x] = color_index;
+  ppu->get_framebuffer().set_pixel(x, line, (bgp.get() >> (color_index * 2U)) & 0x03U);
 }
 
 void TileRenderer::render_background(u8 line) {
-  auto &mem = ppu->get_gameboy()->get_memory_controller();
-  auto &lcdc = ppu->get_lcd().lcdc;
+  u8 lcdc = ppu->get_lcd().lcdc.get();
 
-  bool bg_enable = lcdc.get() & 0x01;
-  if (!bg_enable) {
-    // Background disabled -> white screen
-    for (u8 x = 0; x < Framebuffer::WIDTH; ++x) {
-      ppu->get_framebuffer().set_pixel(x, line, 0);
+  /* On DMG, LCDC bit 0 off blanks both background and window to colour 0 */
+  if (!(lcdc & 0x01U)) {
+    for (u8 x = 0U; x < Framebuffer::WIDTH; ++x) {
+      bg_color_index[x] = 0U;
+      ppu->get_framebuffer().set_pixel(x, line, 0U);
     }
     return;
   }
 
-  u16 bg_tile_map_addr = (lcdc.get() & 0x08) ? 0x9C00 : 0x9800;
-  bool signed_tile_indices = !(lcdc.get() & 0x10);
-  u16 tile_data_addr = signed_tile_indices ? 0x8800 : 0x8000;
+  u16 map_addr = (lcdc & 0x08U) ? 0x9C00U : 0x9800U;
+  u8 y_in_bg = line + scy.get();
 
-  u8 scy_val = scy.get();
-  u8 scx_val = scx.get();
-
-  u8 y_in_bg = (line + scy_val) & 0xFF;
-
-  for (u8 x = 0; x < Framebuffer::WIDTH; ++x) {
-    u8 x_in_bg = (x + scx_val) & 0xFF;
-
-    u16 tile_x = x_in_bg / 8;
-    u16 tile_y = y_in_bg / 8;
-    u16 tile_map_index = tile_y * 32 + tile_x;
-
-    u16 tile_entry_addr = bg_tile_map_addr + tile_map_index;
-    i8 tile_number = static_cast<i8>(mem.read(tile_entry_addr));
-
-    u16 tile_addr = 0;
-    if (signed_tile_indices) {
-      tile_addr = tile_data_addr + ((tile_number + 128) * 16);
-    } else {
-      tile_addr = tile_data_addr + (tile_number * 16);
-    }
-
-    u8 line_in_tile = y_in_bg % 8;
-    u8 byte1 = mem.read(tile_addr + line_in_tile * 2);
-    u8 byte2 = mem.read(tile_addr + line_in_tile * 2 + 1);
-
-    u8 bit = 7 - (x_in_bg % 8);
-    u8 color_num = ((byte2 >> bit) & 0x1) << 1 | ((byte1 >> bit) & 0x1);
-
-    // Apply palette from BGP register
-    u8 palette = bgp.get();
-    u8 color = (palette >> (color_num * 2)) & 0x03;
-
-    ppu->get_framebuffer().set_pixel(x, line, color);
+  for (u8 x = 0U; x < Framebuffer::WIDTH; ++x) {
+    u8 x_in_bg = x + scx.get();
+    draw_pixel(x, line, fetch_color_index(map_addr, x_in_bg, y_in_bg));
   }
+}
+
+void TileRenderer::render_window(u8 line) {
+  u8 lcdc = ppu->get_lcd().lcdc.get();
+  bool visible = (lcdc & 0x01U) && (lcdc & 0x20U) && line >= wy.get() && wx.get() <= 166U;
+  if (!visible) {
+    return;
+  }
+
+  u16 map_addr = (lcdc & 0x40U) ? 0x9C00U : 0x9800U;
+  int window_x = wx.get() - 7;
+
+  for (int x = (window_x < 0) ? 0 : window_x; x < static_cast<int>(Framebuffer::WIDTH); ++x) {
+    draw_pixel(x, line, fetch_color_index(map_addr, x - window_x, window_line));
+  }
+
+  /* The window has its own line counter, it only advances on lines where it was drawn */
+  window_line++;
 }
 
 void TileRenderer::set_ppu(PPU *ppu) {

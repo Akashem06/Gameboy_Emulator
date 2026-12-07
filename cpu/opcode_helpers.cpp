@@ -1,6 +1,20 @@
+/************************************************************************************************
+ * @file   opcode_helpers.cpp
+ *
+ * @brief  Instruction logic shared by the opcode functions
+ *
+ * @date   2025-06-01
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "gameboy.hpp"
-#include "opcode_handler.hpp"
 #include "log.hpp"
+
+/* Intra-component Headers */
+#include "opcode_handler.hpp"
 
 void OpcodeHandler::opcode_nop() {
   /* Do nothing */
@@ -16,15 +30,19 @@ void OpcodeHandler::opcode_ld(Address dest, Register8 source) {
   gameboy->get_memory_controller().write(dest, source.get());
 }
 
-void OpcodeHandler::opcode_ld(Register8 dest) {
+void OpcodeHandler::opcode_ld(Register8 &dest) {
   dest.set(gameboy->get_cpu().get_byte_from_pc());
 }
 
-void OpcodeHandler::opcode_ld(Register8 dest, Register8 source) {
+void OpcodeHandler::opcode_ld(Register16 &dest) {
+  dest.set(gameboy->get_cpu().get_word_from_pc());
+}
+
+void OpcodeHandler::opcode_ld(Register8 &dest, Register8 source) {
   dest.set(source.get());
 }
 
-void OpcodeHandler::opcode_ld(Register8 dest, Address source) {
+void OpcodeHandler::opcode_ld(Register8 &dest, Address source) {
   dest.set(gameboy->get_memory_controller().read(source));
 }
 
@@ -33,9 +51,9 @@ void OpcodeHandler::opcode_ld(Address dest) {
 }
 
 void OpcodeHandler::opcode_ld(Address dest, Register16 source) {
-    u16 value = source.get();
-    gameboy->get_memory_controller().write(dest, static_cast<u8>(value & 0xFFU));
-    gameboy->get_memory_controller().write(dest + 1, static_cast<u8>((value >> 8U) & 0xFFU));
+  u16 value = source.get();
+  gameboy->get_memory_controller().write(dest, static_cast<u8>(value & 0xFFU));
+  gameboy->get_memory_controller().write(dest + 1, static_cast<u8>((value >> 8U) & 0xFFU));
 }
 
 void OpcodeHandler::opcode_ld(Address dest, RegisterPair source) {
@@ -44,21 +62,18 @@ void OpcodeHandler::opcode_ld(Address dest, RegisterPair source) {
   gameboy->get_memory_controller().write(dest + 1, static_cast<u8>((value >> 8U) & 0xFFU));
 }
 
-void OpcodeHandler::opcode_ld(RegisterPair dest, RegisterPair source) {
-  dest.set(source.get());
-}
-
-void OpcodeHandler::opcode_ld(RegisterPair &dest, RegisterPair &source) {
+void OpcodeHandler::opcode_ld(Register16 &dest, RegisterPair &source) {
   dest.set(source.get());
 }
 
 void OpcodeHandler::opcode_ld_to_addr(Register8 source) {
-  gameboy->get_memory_controller().write(gameboy->get_cpu().hl.get(), source.get());
+  u16 address = gameboy->get_cpu().get_word_from_pc();
+  gameboy->get_memory_controller().write(address, source.get());
 }
 
-void OpcodeHandler::opcode_ld_from_addr(Register8 dest) {
-  u16 pc = gameboy->get_cpu().get_word_from_pc();
-  dest.set(gameboy->get_memory_controller().read(pc));
+void OpcodeHandler::opcode_ld_from_addr(Register8 &dest) {
+  u16 address = gameboy->get_cpu().get_word_from_pc();
+  dest.set(gameboy->get_memory_controller().read(address));
 }
 
 /* LDHL */
@@ -85,7 +100,7 @@ void OpcodeHandler::opcode_ldi(Address target, Register8 source) {
   gameboy->get_cpu().hl.increment();
 }
 
-void OpcodeHandler::opcode_ldi(Register8 target, Address source) {
+void OpcodeHandler::opcode_ldi(Register8 &target, Address source) {
   target.set(gameboy->get_memory_controller().read(source));
   gameboy->get_cpu().hl.increment();
 }
@@ -97,7 +112,7 @@ void OpcodeHandler::opcode_ldd(Address target, Register8 source) {
   gameboy->get_cpu().hl.decrement();
 }
 
-void OpcodeHandler::opcode_ldd(Register8 target, Address source) {
+void OpcodeHandler::opcode_ldd(Register8 &target, Address source) {
   target.set(gameboy->get_memory_controller().read(source));
   gameboy->get_cpu().hl.decrement();
 }
@@ -126,17 +141,14 @@ void OpcodeHandler::opcode_ldh_into_a() {
   u8 offset = gameboy->get_cpu().get_byte_from_pc();
 
   Address address = 0xFF00U + offset;
-  u8 value = gameboy->get_memory_controller().read(address);
-  gameboy->get_cpu().af.set((value & 0xFFU) << 8U);
+  gameboy->get_cpu().af.get_hi_ref().set(gameboy->get_memory_controller().read(address));
 }
 
 void OpcodeHandler::opcode_ldh_c_into_a() {
   u8 c = gameboy->get_cpu().bc.get() & 0xFFU;
 
   Address address = 0xFF00U + c;
-
-  u8 value_from_mem = gameboy->get_memory_controller().read(address);
-  gameboy->get_cpu().af.set((value_from_mem << 8U) | (gameboy->get_cpu().af.get() & 0x00FFU));
+  gameboy->get_cpu().af.get_hi_ref().set(gameboy->get_memory_controller().read(address));
 }
 
 /* INC */
@@ -153,6 +165,10 @@ void OpcodeHandler::opcode_inc(Register8 &target) {
   gameboy->get_cpu().set_zero(result == 0U);
   gameboy->get_cpu().set_subtract(false);
   gameboy->get_cpu().set_half_carry((old_val & 0xFU) == 0xFU);
+}
+
+void OpcodeHandler::opcode_inc(Register16 &target) {
+  target.increment();
 }
 
 void OpcodeHandler::opcode_inc(Address target) {
@@ -179,6 +195,10 @@ void OpcodeHandler::opcode_dec(Register8 &target) {
   gameboy->get_cpu().set_zero(result == 0U);
   gameboy->get_cpu().set_subtract(true);
   gameboy->get_cpu().set_half_carry((old_val & 0x0FU) == 0x00U);
+}
+
+void OpcodeHandler::opcode_dec(Register16 &target) {
+  target.decrement();
 }
 
 void OpcodeHandler::opcode_dec(Address target) {
@@ -230,38 +250,33 @@ void OpcodeHandler::opcode_jr(Condition condition) {
   if (gameboy->get_cpu().is_condition(condition)) {
     opcode_jr();
   } else {
-    /* Consume unused argument */
+    /* Skip unused offset byte */
     gameboy->get_cpu().get_signed_byte_from_pc();
   }
 }
 
 void OpcodeHandler::opcode_daa() {
-  u8 a = (gameboy->get_cpu().af.get() & 0xFF00U) >> 8U;
+  u8 a = gameboy->get_cpu().af.get_hi_ref().get();
+  bool subtract = gameboy->get_cpu().get_subtract();
+  bool carry = gameboy->get_cpu().get_carry();
+  u8 correction = 0x00U;
 
-  u16 correction = gameboy->get_cpu().get_carry() ? 0x60U : 0x00U;
-
-  if (gameboy->get_cpu().get_half_carry() || (!gameboy->get_cpu().get_subtract() && ((a & 0x0FU) > 9))) {
+  /* Low nibble correction, then high nibble correction which also sets carry */
+  if (gameboy->get_cpu().get_half_carry() || (!subtract && ((a & 0x0FU) > 0x09U))) {
     correction |= 0x06U;
   }
 
-  if (gameboy->get_cpu().get_carry() || (!gameboy->get_cpu().get_subtract() && (a > 0x99U))) {
+  if (carry || (!subtract && (a > 0x99U))) {
     correction |= 0x60U;
+    carry = true;
   }
 
-  if (gameboy->get_cpu().get_subtract()) {
-    a = static_cast<u8>(a - correction);
-  } else {
-    a = static_cast<u8>(a + correction);
-  }
+  a = subtract ? static_cast<u8>(a - correction) : static_cast<u8>(a + correction);
+  gameboy->get_cpu().af.get_hi_ref().set(a);
 
-  gameboy->get_cpu().af.set((a & 0xFFU) << 8U);
-
-  if (((correction << 2U) & 0x100U) != 0U) {
-    gameboy->get_cpu().set_carry(true);
-  }
-
-  gameboy->get_cpu().set_half_carry(false);
   gameboy->get_cpu().set_zero(a == 0U);
+  gameboy->get_cpu().set_half_carry(false);
+  gameboy->get_cpu().set_carry(carry);
 }
 
 /* SCF */
@@ -345,7 +360,7 @@ void OpcodeHandler::_opcode_sub(u8 value) {
   gameboy->get_cpu().af.set((result & 0xFFU) << 8U);
   gameboy->get_cpu().set_zero(result == 0U);
   gameboy->get_cpu().set_subtract(true);
-  gameboy->get_cpu().set_half_carry(((reg & 0xFU) - (value & 0xFU)) < 0);
+  gameboy->get_cpu().set_half_carry((reg & 0x0FU) < (value & 0x0FU));
   gameboy->get_cpu().set_carry(reg < value);
 }
 
@@ -372,7 +387,7 @@ void OpcodeHandler::_opcode_sbc(u8 value) {
   gameboy->get_cpu().af.set((static_cast<u8>(result) & 0xFFU) << 8U);
   gameboy->get_cpu().set_zero((result & 0xFFU) == 0U);
   gameboy->get_cpu().set_subtract(true);
-  gameboy->get_cpu().set_half_carry(((reg & 0xFU) - (value & 0xFU) - carry) < 0);
+  gameboy->get_cpu().set_half_carry((reg & 0x0FU) < ((value & 0x0FU) + carry));
   gameboy->get_cpu().set_carry(result < 0);
 }
 
@@ -506,6 +521,12 @@ void OpcodeHandler::opcode_pop(RegisterPair &dest) {
   dest.set(value);
 }
 
+void OpcodeHandler::opcode_pop_af() {
+  /* Lower nibble of F is hardwired to 0 */
+  u16 value = gameboy->get_cpu().stack_pop_16();
+  gameboy->get_cpu().af.set(value & 0xFFF0U);
+}
+
 void OpcodeHandler::opcode_jp(Condition condition) {
   if (gameboy->get_cpu().is_condition(condition)) {
     opcode_jp();
@@ -534,7 +555,7 @@ void OpcodeHandler::opcode_call(Condition condition) {
     gameboy->get_cpu().stack_push_16(gameboy->get_cpu().pc.get());
     gameboy->get_cpu().pc.set(address);
   } else {
-    /* Skip unusued word argument */
+    /* Skip unused word argument */
     gameboy->get_cpu().get_word_from_pc();
   }
 }
@@ -549,7 +570,7 @@ void OpcodeHandler::opcode_rst(rst::vector rst_vector) {
 }
 
 void OpcodeHandler::opcode_ret() {
-  gameboy->get_cpu().stack_pop_16();
+  gameboy->get_cpu().pc.set(gameboy->get_cpu().stack_pop_16());
 }
 
 void OpcodeHandler::opcode_ret(Condition condition) {
@@ -559,8 +580,9 @@ void OpcodeHandler::opcode_ret(Condition condition) {
 }
 
 void OpcodeHandler::opcode_reti() {
+  /* Unlike EI, RETI enables interrupts immediately */
   opcode_ret();
-  opcode_ei();
+  gameboy->get_cpu().interrupts_enabled = true;
 }
 
 void OpcodeHandler::opcode_add_sp() {
@@ -587,21 +609,23 @@ void OpcodeHandler::opcode_jp(Address source) {
 
 void OpcodeHandler::opcode_di() {
   gameboy->get_cpu().interrupts_enabled = false;
+  gameboy->get_cpu().ime_scheduled = false;
 }
 
 /* EI */
 
 void OpcodeHandler::opcode_ei() {
-  gameboy->get_cpu().interrupts_enabled = true;
+  /* IME is set after the instruction following EI */
+  gameboy->get_cpu().ime_scheduled = true;
 }
 
 /* RLC */
 
 u8 OpcodeHandler::_opcode_rlc(u8 value) {
-  u8 carry = value & (1U << 7U);
+  u8 carry = (value >> 7U) & 0x1U;
 
   u8 result = static_cast<u8>(value << 1U);
-  result |= (carry);
+  result |= carry;
   gameboy->get_cpu().set_subtract(false);
   gameboy->get_cpu().set_zero(result == 0U);
   gameboy->get_cpu().set_half_carry(false);
@@ -761,7 +785,7 @@ u8 OpcodeHandler::_opcode_sra(u8 value) {
   u8 top_bit = value & (1U << 7U);
 
   u8 result = static_cast<u8>(value >> 1U);
-  result |= (top_bit << 7U);
+  result |= top_bit;
   gameboy->get_cpu().set_subtract(false);
   gameboy->get_cpu().set_zero(result == 0U);
   gameboy->get_cpu().set_half_carry(false);

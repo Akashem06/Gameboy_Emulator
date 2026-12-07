@@ -1,56 +1,92 @@
 #pragma once
 
-#include "condition.hpp"
-#include "cycles.hpp"
+/************************************************************************************************
+ * @file   opcode_handler.hpp
+ *
+ * @brief  Header file for the opcode handler and instruction helpers
+ *
+ * @date   2025-06-01
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "mem.h"
 #include "register.hpp"
+
+/* Intra-component Headers */
+#include "condition.hpp"
+#include "cycles.hpp"
 #include "rst.hpp"
+
+/**
+ * @defgroup OpcodeHandler
+ * @brief    Instruction decode and execution
+ * @{
+ */
 
 class Gameboy;
 
+/**
+ * @class   OpcodeHandler
+ * @brief   Decode an opcode and run its instruction against the CPU
+ * @details Each opcode has a tiny opcode_XX / opcode_CB_XX function (opcode_map.cpp) that calls one of
+ *          the instruction helpers below (opcode_helpers.cpp) with its operands. Underscore helpers
+ *          take a raw value and hold the ALU logic shared by the register, (HL) and immediate forms
+ */
 class OpcodeHandler {
  private:
-  Gameboy *gameboy;
+  Gameboy *gameboy; /**< Owning emulator, set by set_gameboy() */
 
+  /* Misc control */
   void opcode_nop();
 
+  /* LD family, 8 and 16-bit loads between registers, memory and immediates */
   void opcode_ld(RegisterPair &dest);
   void opcode_ld(Address dest, Register8 source);
-  void opcode_ld(Register8 dest);  // For immediate loads
-  void opcode_ld(Register8 dest, Register8 source);
-  void opcode_ld(Register8 dest, Address source);
-  void opcode_ld(Address dest);  // For immediate loads to memory
+  void opcode_ld(Register8 &dest);   // LD r, n
+  void opcode_ld(Register16 &dest);  // LD SP, nn
+  void opcode_ld(Register8 &dest, Register8 source);
+  void opcode_ld(Register8 &dest, Address source);
+  void opcode_ld(Address dest);  // LD (HL), n
   void opcode_ld(Address dest, RegisterPair source);
   void opcode_ld(Address dest, Register16 source);
-  void opcode_ld(RegisterPair dest, RegisterPair source);  // For SP, HL
 
   void opcode_ldhl();
-  void opcode_ld(RegisterPair &dest, RegisterPair &source);  // For LD SP, HL
-  void opcode_ld_from_addr(Register8 dest);
+  void opcode_ld(Register16 &dest, RegisterPair &source);  // LD SP, HL
+  void opcode_ld_from_addr(Register8 &dest);
 
+  /* LDI / LDD, load through (HL) then step HL */
   void opcode_ldi(Address target, Register8 source);
-  void opcode_ldi(Register8 target, Address source);
+  void opcode_ldi(Register8 &target, Address source);
 
   void opcode_ldd(Address target, Register8 source);
-  void opcode_ldd(Register8 target, Address source);
+  void opcode_ldd(Register8 &target, Address source);
 
+  /* LDH and LD (nn), high page 0xFF00 + n / C and absolute address loads */
   void opcode_ldh_into_data();
   void opcode_ldh_into_c();
   void opcode_ld_to_addr(Register8 source);
   void opcode_ldh_into_a();
   void opcode_ldh_c_into_a();
 
+  /* INC / DEC on registers, pairs and (HL) */
   void opcode_inc(RegisterPair &target);
   void opcode_inc(Register8 &target);
+  void opcode_inc(Register16 &target);
   void opcode_inc(Address target);
 
   void opcode_dec(RegisterPair &target);
   void opcode_dec(Register8 &target);
+  void opcode_dec(Register16 &target);
   void opcode_dec(Address target);
 
+  /* 16-bit ADD HL */
   void opcode_add_hl(RegisterPair &source);
   void opcode_add_hl(Register16 &source);
 
+  /* Relative jumps, flag ops and low power modes */
   void opcode_stop();
   void opcode_jr();
   void opcode_jr(Condition condition);
@@ -59,6 +95,7 @@ class OpcodeHandler {
   void opcode_ccf();
   void opcode_halt();
 
+  /* 8-bit ALU on A, each with register, (HL) and immediate forms */
   void _opcode_add(u8 reg, u8 value);
   void opcode_add_a(Register8 source);
   void opcode_add_a(Address source);
@@ -101,8 +138,10 @@ class OpcodeHandler {
 
   void opcode_cpl();
 
+  /* Stack, jumps, calls and returns */
   void opcode_ret(Condition condition);
   void opcode_pop(RegisterPair &dest);
+  void opcode_pop_af();
   void opcode_jp(Condition condition);
   void opcode_jp();
 
@@ -120,7 +159,7 @@ class OpcodeHandler {
   void opcode_di();
   void opcode_ei();
 
-  // CB prefixed opcodes
+  /* Rotates and shifts, the CB prefixed forms plus RLCA / RRCA / RLA / RRA */
   u8 _opcode_rlc(u8 value);
   void opcode_rlc(Register8 &target);
   void opcode_rlc(Address target);
@@ -157,6 +196,7 @@ class OpcodeHandler {
   void opcode_srl(Register8 &target);
   void opcode_srl(Address target);
 
+  /* Single bit test, reset and set */
   void opcode_bit(u8 bit, Register8 &target);
   void opcode_bit(u8 bit, Address target);
 
@@ -166,6 +206,7 @@ class OpcodeHandler {
   void opcode_set(u8 bit, Register8 &target);
   void opcode_set(u8 bit, Address target);
 
+  /* One function per base opcode, see opcode_map.cpp */
   void opcode_00();
   void opcode_01();
   void opcode_02();
@@ -423,6 +464,7 @@ class OpcodeHandler {
   void opcode_FE();
   void opcode_FF();
 
+  /* One function per CB prefixed opcode */
   void opcode_CB_00();
   void opcode_CB_01();
   void opcode_CB_02();
@@ -681,10 +723,30 @@ class OpcodeHandler {
   void opcode_CB_FF();
 
  public:
+  /**
+   * @brief   Construct an opcode handler with no emulator attached
+   */
   OpcodeHandler();
 
+  /**
+   * @brief   Run a base opcode, PC already points past it
+   * @param   opcode Opcode byte
+   * @return  M-cycles taken, from the branched table if a condition passed
+   */
   Cycles handle_opcode(u8 opcode);
+
+  /**
+   * @brief   Run a CB prefixed opcode, PC already points past both bytes
+   * @param   cb_opcode Byte after the 0xCB prefix
+   * @return  M-cycles taken, including the prefix
+   */
   Cycles handle_cb_opcode(u8 cb_opcode);
 
+  /**
+   * @brief   Point the handler at the emulator that owns it
+   * @param   gb Owning emulator
+   */
   void set_gameboy(Gameboy *gb);
 };
+
+/** @} */

@@ -1,4 +1,18 @@
+/************************************************************************************************
+ * @file   opcode_map.cpp
+ *
+ * @brief  One function per opcode, each calling an instruction helper
+ *
+ * @date   2025-06-01
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "gameboy.hpp"
+
+/* Intra-component Headers */
 #include "opcode_handler.hpp"
 
 void OpcodeHandler::opcode_00() {
@@ -150,13 +164,13 @@ void OpcodeHandler::opcode_30() {
   opcode_jr(Condition::NC);
 }
 void OpcodeHandler::opcode_31() {
-  opcode_ld(gameboy->get_cpu().sp.get());
+  opcode_ld(gameboy->get_cpu().sp);
 }
 void OpcodeHandler::opcode_32() {
   opcode_ldd(gameboy->get_cpu().hl.get(), gameboy->get_cpu().af.get_hi_ref());
 }
 void OpcodeHandler::opcode_33() {
-  opcode_inc(gameboy->get_cpu().sp.get());
+  opcode_inc(gameboy->get_cpu().sp);
 }
 void OpcodeHandler::opcode_34() {
   opcode_inc(gameboy->get_cpu().hl.get());
@@ -180,7 +194,7 @@ void OpcodeHandler::opcode_3A() {
   opcode_ldd(gameboy->get_cpu().af.get_hi_ref(), gameboy->get_cpu().hl.get());
 }
 void OpcodeHandler::opcode_3B() {
-  opcode_dec(gameboy->get_cpu().sp.get());
+  opcode_dec(gameboy->get_cpu().sp);
 }
 void OpcodeHandler::opcode_3C() {
   opcode_inc(gameboy->get_cpu().af.get_hi_ref());
@@ -708,7 +722,7 @@ void OpcodeHandler::opcode_F0() {
   opcode_ldh_into_a();
 }
 void OpcodeHandler::opcode_F1() {
-  opcode_pop(gameboy->get_cpu().af);
+  opcode_pop_af();
 }
 void OpcodeHandler::opcode_F2() {
   opcode_ldh_c_into_a();
@@ -730,7 +744,7 @@ void OpcodeHandler::opcode_F8() {
   opcode_ldhl();
 }
 void OpcodeHandler::opcode_F9() {
-  opcode_ld(gameboy->get_cpu().sp.get(), gameboy->get_cpu().hl);
+  opcode_ld(gameboy->get_cpu().sp, gameboy->get_cpu().hl);
 }
 void OpcodeHandler::opcode_FA() {
   opcode_ld_from_addr(gameboy->get_cpu().af.get_hi_ref());

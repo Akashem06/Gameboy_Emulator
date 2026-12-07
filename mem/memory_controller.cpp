@@ -1,8 +1,21 @@
-#include "memory_controller.hpp"
+/************************************************************************************************
+ * @file   memory_controller.cpp
+ *
+ * @brief  Address decode, IO register dispatch and OAM DMA
+ *
+ * @date   2025-06-01
+ * @author Aryan Kashem
+ ************************************************************************************************/
 
-#include "boot_rom.h"
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "gameboy.hpp"
 #include "log.hpp"
+
+/* Intra-component Headers */
+#include "boot_rom.h"
+#include "memory_controller.hpp"
 
 MemoryController::MemoryController() {
   work_ram = std::vector<u8>(0x2000U);
@@ -17,7 +30,6 @@ u8 MemoryController::read(const Address address) {
   /* Cartridge ROM memory */
   if (MEMORY_IN_RANGE(address, 0x0000U, 0x7FFFU)) {
     if (MEMORY_IN_RANGE(address, 0x0000U, 0x00FFU) && boot_rom_active()) {
-      // log_trace("Reading from bootrom address: %u\r\n", address);
       return boot_rom[address];
     }
 
@@ -33,7 +45,7 @@ u8 MemoryController::read(const Address address) {
     value = gameboy->get_cartridge().readRAM(address);
   }
 
-  /* WRAM Bank  */
+  /* WRAM */
   else if (MEMORY_IN_RANGE(address, 0xC000U, 0xDFFFU)) {
     value = work_ram.at(address - 0xC000U);
   }
@@ -62,7 +74,7 @@ u8 MemoryController::read(const Address address) {
     value = high_ram.at(address - 0xFF80U);
   }
 
-  /* Interrupt Enable Register */
+  /* Interrupt enable register */
   else if (address == 0xFFFFU) {
     value = gameboy->get_cpu().interrupt_enabled_reg.get();
   }
@@ -130,10 +142,11 @@ u8 MemoryController::read_io(const Address address) {
       break;
 
     case 0xFF0FU:
-      value = gameboy->get_cpu().interrupt_flag.get();
+      /* Upper 3 bits of IF are unused and read as 1 */
+      value = gameboy->get_cpu().interrupt_flag.get() | 0xE0U;
       break;
 
-    /* TODO: Audio - Channel 1: Tone & Sweep */
+    /* TODO: Audio channel 1, tone and sweep */
     case 0xFF10U:
     case 0xFF11U:
     case 0xFF12U:
@@ -147,7 +160,7 @@ u8 MemoryController::read_io(const Address address) {
       value = 0xFFU;
       break;
 
-    /* TODO: Audio - Channel 2: Tone */
+    /* TODO: Audio channel 2, tone */
     case 0xFF16U:
     case 0xFF17U:
     case 0xFF18U:
@@ -155,7 +168,7 @@ u8 MemoryController::read_io(const Address address) {
       value = 0xFFU;
       break;
 
-    /* TODO: Audio - Channel 3: Wave Output */
+    /* TODO: Audio channel 3, wave output */
     case 0xFF1AU:
     case 0xFF1BU:
     case 0xFF1CU:
@@ -165,7 +178,7 @@ u8 MemoryController::read_io(const Address address) {
       value = 0xFF;
       break;
 
-    /* TODO: Audio - Channel 4: Noise */
+    /* TODO: Audio channel 4, noise */
     case 0xFF20U:
     case 0xFF21U:
     case 0xFF22U:
@@ -173,17 +186,17 @@ u8 MemoryController::read_io(const Address address) {
       value = 0xFFU;
       break;
 
-    /* TODO: Audio - Channel control/ON-OFF/Volume */
+    /* TODO: Audio channel control, on/off and volume */
     case 0xFF24U:
       value = 0xFFU;
       break;
 
-    /* TODO: Audio - Selection of sound output terminal */
+    /* TODO: Audio output terminal select */
     case 0xFF25U:
       value = 0xFFU;
       break;
 
-    /* TODO: Audio - Sound on/off */
+    /* TODO: Audio master on/off */
     case 0xFF26U:
       value = 0xFFU;
       break;
@@ -201,7 +214,7 @@ u8 MemoryController::read_io(const Address address) {
       value = 0xFFU;
       break;
 
-    /* TODO: Audio - Wave pattern RAM */
+    /* TODO: Audio wave pattern RAM */
     case 0xFF30U:
     case 0xFF31U:
     case 0xFF32U:
@@ -429,7 +442,7 @@ void MemoryController::write(const Address address, u8 byte) {
     gameboy->get_cartridge().writeRAM(address, byte);
   }
 
-  /* WRAM Bank  */
+  /* WRAM */
   else if (MEMORY_IN_RANGE(address, 0xC000U, 0xDFFFU)) {
     work_ram.at(address - 0xC000U) = byte;
   }
@@ -458,7 +471,7 @@ void MemoryController::write(const Address address, u8 byte) {
     high_ram.at(address - 0xFF80U) = byte;
   }
 
-  /* Interrupt Enable register */
+  /* Interrupt enable register */
   else if (address == 0xFFFF) {
     gameboy->get_cpu().interrupt_enabled_reg.set(byte);
   }
@@ -479,7 +492,7 @@ void MemoryController::write_io(const Address address, u8 byte) {
       break;
 
     case 0xFF02U:
-      /* Serial data transfer (SB) */
+      /* Serial transfer control (SC) */
       gameboy->get_serial().write_control(byte);
       break;
 
@@ -517,7 +530,7 @@ void MemoryController::write_io(const Address address, u8 byte) {
       gameboy->get_cpu().interrupt_flag.set(byte);
       break;
 
-    /* TODO: Audio - Channel 1U: Tone & Sweep */
+    /* TODO: Audio channel 1, tone and sweep */
     case 0xFF10U:
     case 0xFF11U:
     case 0xFF12U:
@@ -529,14 +542,14 @@ void MemoryController::write_io(const Address address, u8 byte) {
       log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
       break;
 
-    /* TODO: Audio - Channel 2U: Tone */
+    /* TODO: Audio channel 2, tone */
     case 0xFF16U:
     case 0xFF17U:
     case 0xFF18U:
     case 0xFF19U:
       break;
 
-    /* TODO: Audio - Channel 3U: Wave Output */
+    /* TODO: Audio channel 3, wave output */
     case 0xFF1AU:
     case 0xFF1BU:
     case 0xFF1CU:
@@ -548,22 +561,22 @@ void MemoryController::write_io(const Address address, u8 byte) {
       log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
       break;
 
-    /* TODO: Audio - Channel 4U: Noise */
+    /* TODO: Audio channel 4, noise */
     case 0xFF20U:
     case 0xFF21U:
     case 0xFF22U:
     case 0xFF23U:
       break;
 
-    /* TODO: Audio - Channel control/ON-OFF/Volume */
+    /* TODO: Audio channel control, on/off and volume */
     case 0xFF24U:
       break;
 
-    /* TODO: Audio - Selection of sound output terminal */
+    /* TODO: Audio output terminal select */
     case 0xFF25U:
       break;
 
-    /* TODO: Audio - Sound on/off */
+    /* TODO: Audio master on/off */
     case 0xFF26U:
       log_warn("Wrote to sound on/off address 0x%x - 0x%x\r\n", address, byte);
       break;
@@ -580,7 +593,7 @@ void MemoryController::write_io(const Address address, u8 byte) {
       log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
       break;
 
-    /* TODO: Audio - Wave pattern RAM */
+    /* TODO: Audio wave pattern RAM */
     case 0xFF30U:
     case 0xFF31U:
     case 0xFF32U:
@@ -599,29 +612,29 @@ void MemoryController::write_io(const Address address, u8 byte) {
     case 0xFF3FU:
       break;
 
-    /* Switch on LCD */
+    /* LCD control (LCDC) */
     case 0xFF40U:
       log_debug("Writing to lcd control register: %u\r\n", byte);
       gameboy->get_ppu().get_lcd_lcdc().set(byte);
       break;
 
     case 0xFF41U:
-      gameboy->get_ppu().get_lcd_stat().set(byte);
+      gameboy->get_ppu().get_lcd().write(address, byte);
       break;
 
-    /* Vertical Scroll Register */
+    /* Vertical scroll (SCY) */
     case 0xFF42U:
       gameboy->get_ppu().get_tile_scy().set(byte);
       break;
 
-    /* Horizontal Scroll Register */
+    /* Horizontal scroll (SCX) */
     case 0xFF43U:
       gameboy->get_ppu().get_tile_scx().set(byte);
       break;
 
-    /* LY - Line Y coordinate */
+    /* Current scanline (LY) */
     case 0xFF44U:
-      /* "Writing will reset the counter */
+      /* LY is read only on hardware, writes reset it */
       gameboy->get_ppu().get_lcd_ly().set(0x0);
       break;
 
@@ -635,25 +648,25 @@ void MemoryController::write_io(const Address address, u8 byte) {
 
     case 0xFF47U:
       gameboy->get_ppu().get_tile_bgp().set(byte);
-      log_trace("Set video palettEU: 0x%x\r\n", byte);
+      log_trace("Set video palette 0x%x\r\n", byte);
       break;
 
     case 0xFF48U:
       gameboy->get_ppu().get_sprite_obp0().set(byte);
-      log_trace("Set sprite palette 0U: 0x%x\r\n", byte);
+      log_trace("Set sprite palette 0 0x%x\r\n", byte);
       break;
 
     case 0xFF49U:
       gameboy->get_ppu().get_sprite_obp1().set(byte);
-      log_trace("Set sprite palette 1U: 0x%x\r\n", byte);
+      log_trace("Set sprite palette 1 0x%x\r\n", byte);
       break;
 
     case 0xFF4AU:
-      gameboy->get_ppu().get_tile_wx().set(byte);
+      gameboy->get_ppu().get_tile_wy().set(byte);
       break;
 
     case 0xFF4BU:
-      gameboy->get_ppu().get_tile_wy().set(byte);
+      gameboy->get_ppu().get_tile_wx().set(byte);
       break;
 
     /* TODO: CGB mode behaviour */
@@ -669,7 +682,7 @@ void MemoryController::write_io(const Address address, u8 byte) {
       log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
       break;
 
-    /* Disable boot rom switch */
+    /* Boot ROM disable (BANK) */
     case 0xFF50U:
       disable_boot_rom_switch.set(byte);
       log_debug("Boot rom was disabled\r\n");
@@ -781,7 +794,12 @@ void MemoryController::write_io(const Address address, u8 byte) {
 }
 
 bool MemoryController::boot_rom_active() {
-  return (read(0xFF50U) != 0x1U);
+  /* Any non-zero write to 0xFF50 unmaps the boot ROM */
+  return disable_boot_rom_switch.get() == 0U;
+}
+
+void MemoryController::disable_boot_rom() {
+  disable_boot_rom_switch.set(0x01U);
 }
 
 void MemoryController::dma_transfer(u8 byte) {
@@ -794,7 +812,7 @@ void MemoryController::dma_transfer(u8 byte) {
     u8 value_at_address = read(from_address);
     write(to_address, value_at_address);
   }
-  
+
   log_debug("Dma transfer\r\n");
 }
 

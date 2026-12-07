@@ -1,9 +1,23 @@
-#include "timer.hpp"
+/************************************************************************************************
+ * @file   timer.cpp
+ *
+ * @brief  DIV and TIMA timers
+ *
+ * @date   2025-07-05
+ * @author Aryan Kashem
+ ************************************************************************************************/
 
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "gameboy.hpp"
 #include "log.hpp"
 
+/* Intra-component Headers */
+#include "timer.hpp"
+
 u64 Timer::clocks_needed_to_increment() {
+  /* TAC bits 1 - 0 pick the TIMA rate, T-cycles per increment = CLOCK_RATE / rate in Hz */
   switch (get_timer_control()) {
     case 0:
       return CLOCK_RATE / 4096;
@@ -23,31 +37,41 @@ u64 Timer::clocks_needed_to_increment() {
 Timer::Timer() {}
 
 void Timer::tick(u64 cycles) {
-  u8 new_divider = static_cast<u8>(divider.get() + cycles);
-  divider.set(new_divider);
+  u64 elapsed_clocks = cycles * CLOCKS_PER_CYCLE;
 
-  clocks += cycles * CLOCKS_PER_CYCLE;
+  tick_divider(elapsed_clocks);
 
-  auto timer_is_on = timer_control.check_bit(2);
-  if (timer_is_on == 0) {
+  if (!timer_control.check_bit(2U)) {
     return;
   }
 
-  auto clock_limit = clocks_needed_to_increment();
+  clocks += elapsed_clocks;
+  u64 clock_limit = clocks_needed_to_increment();
 
-  if (clocks >= clock_limit) {
-    clocks = clocks % clock_limit;
-
-    u8 old_timer_counter = timer_counter.get();
-    timer_counter.increment();
-
-    if (timer_counter.get() < old_timer_counter) {
-      gameboy->get_cpu().interrupt_flag.set_bit_to(2, true);
-      timer_counter.set(timer_modulo.get());
-    }
+  while (clocks >= clock_limit) {
+    clocks -= clock_limit;
+    increment_timer_counter();
   }
+}
 
-  log_debug("Timer counter: %u\r\n", timer_counter);
+void Timer::tick_divider(u64 elapsed_clocks) {
+  /* DIV increments at 16384Hz, every 256 T-cycles */
+  divider_clocks += elapsed_clocks;
+
+  while (divider_clocks >= CLOCKS_PER_DIVIDER_TICK) {
+    divider_clocks -= CLOCKS_PER_DIVIDER_TICK;
+    divider.increment();
+  }
+}
+
+void Timer::increment_timer_counter() {
+  timer_counter.increment();
+
+  /* Overflow reloads TMA and raises the timer interrupt */
+  if (timer_counter.get() == 0U) {
+    timer_counter.set(timer_modulo.get());
+    gameboy->get_cpu().request_interrupt(interrupts::flags::timer);
+  }
 }
 
 u8 Timer::get_divider() {
@@ -68,6 +92,7 @@ u8 Timer::get_timer_control() {
 
 void Timer::reset_divider() {
   divider.set(0U);
+  divider_clocks = 0U;
 }
 
 void Timer::set_timer_counter(u8 value) {

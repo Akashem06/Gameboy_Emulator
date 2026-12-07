@@ -1,4 +1,10 @@
 #!/bin/bash
+# @file   run_test.sh
+#
+#  @brief  Build the emulator and run every blargg cpu_instrs ROM headless
+#
+#  @date   2025-07-05
+#  @author Aryan Kashem
 
 set -o errexit
 set -o nounset

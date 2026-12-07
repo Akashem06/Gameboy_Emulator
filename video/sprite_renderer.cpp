@@ -1,87 +1,96 @@
-#include "sprite_renderer.hpp"
+/************************************************************************************************
+ * @file   sprite_renderer.cpp
+ *
+ * @brief  Sprite selection and drawing per scanline
+ *
+ * @date   2025-07-05
+ * @author Aryan Kashem
+ ************************************************************************************************/
 
+/* Standard library Headers */
+#include <algorithm>
+
+/* Inter-component Headers */
 #include "gameboy.hpp"
 #include "memory_controller.hpp"
+
+/* Intra-component Headers */
 #include "ppu.hpp"
+#include "sprite_renderer.hpp"
 
 SpriteRenderer::SpriteRenderer() {
   obp0.set(0xFFU);
   obp1.set(0xFFU);
 }
 
-void SpriteRenderer::render_scanline(u8 line) {
+std::vector<SpriteRenderer::Sprite> SpriteRenderer::fetch_sprites(u8 line, u8 height) {
   auto &mem = ppu->get_gameboy()->get_memory_controller();
-  auto &lcdc = ppu->get_lcd().lcdc;
+  std::vector<Sprite> sprites;
 
-  bool sprite_enable = lcdc.get() & 0x02;
-  if (!sprite_enable) return;
+  /* OAM holds 40 sprites, hardware shows the first 10 that overlap the line */
+  for (u16 i = 0U; i < 40U && sprites.size() < 10U; i++) {
+    u16 addr = 0xFE00U + (i * 4U);
+    Sprite sprite = { mem.read(addr), mem.read(addr + 1U), mem.read(addr + 2U), mem.read(addr + 3U) };
 
-  bool sprite_size_8x16 = lcdc.get() & 0x04;
-
-  struct Sprite {
-    u8 y, x, tile, attributes;
-  };
-
-  std::vector<Sprite> sprites_on_line;
-
-  // Iterate through OAM (max 40 sprites)
-  for (int i = 0; i < 40; i++) {
-    u16 addr = 0xFE00 + i * 4;
-    Sprite sprite = {
-      .y = mem.read(addr),
-      .x = mem.read(addr + 1),
-      .tile = mem.read(addr + 2),
-      .attributes = mem.read(addr + 3),
-    };
-
-    u8 sprite_height = sprite_size_8x16 ? 16 : 8;
-
-    // Check if sprite overlaps this scanline
-    if ((line + 16) >= sprite.y && (line + 16) < (sprite.y + sprite_height)) {
-      sprites_on_line.push_back(sprite);
-      if (sprites_on_line.size() >= 10) break;  // hardware limit: max 10 sprites per line
+    int top = sprite.y - 16;
+    if (line >= top && line < top + height) {
+      sprites.push_back(sprite);
     }
   }
 
-  for (auto &sprite : sprites_on_line) {
-    int sprite_height = sprite_size_8x16 ? 16 : 8;
-    int sprite_line = line + 16 - sprite.y;
+  /* Lower X wins on overlap, ties go to OAM order */
+  std::stable_sort(sprites.begin(), sprites.end(), [](const Sprite &a, const Sprite &b) { return a.x < b.x; });
+  return sprites;
+}
 
-    // Handle vertical flip
-    if (sprite.attributes & (1 << 6)) {
-      sprite_line = sprite_height - 1 - sprite_line;
+void SpriteRenderer::draw_sprite(const Sprite &sprite, u8 line, u8 height) {
+  auto &mem = ppu->get_gameboy()->get_memory_controller();
+
+  int sprite_line = line - (sprite.y - 16);
+  if (sprite.attributes & 0x40U) {
+    sprite_line = height - 1 - sprite_line;
+  }
+
+  u8 tile = (height == 16U) ? (sprite.tile & 0xFEU) : sprite.tile;
+  u16 row_addr = 0x8000U + (tile * 16U) + (sprite_line * 2U);
+  u8 byte1 = mem.read(row_addr);
+  u8 byte2 = mem.read(row_addr + 1U);
+
+  u8 palette = (sprite.attributes & 0x10U) ? obp1.get() : obp0.get();
+  bool behind_bg = sprite.attributes & 0x80U;
+  bool x_flip = sprite.attributes & 0x20U;
+
+  for (int x_pixel = 0; x_pixel < 8; x_pixel++) {
+    int x_screen = sprite.x - 8 + x_pixel;
+    if (x_screen < 0 || x_screen >= static_cast<int>(Framebuffer::WIDTH)) {
+      continue;
     }
 
-    u16 tile_addr = 0x8000 + sprite.tile * 16;
-    if (sprite_size_8x16) {
-      tile_addr = 0x8000 + ((sprite.tile & 0xFE) * 16);
+    u8 bit = x_flip ? x_pixel : 7 - x_pixel;
+    u8 color_num = (((byte2 >> bit) & 0x1U) << 1U) | ((byte1 >> bit) & 0x1U);
+    if (color_num == 0U) {
+      continue;  // Colour 0 is transparent
     }
 
-    u8 byte1 = mem.read(tile_addr + sprite_line * 2);
-    u8 byte2 = mem.read(tile_addr + sprite_line * 2 + 1);
-
-    for (int x_pixel = 0; x_pixel < 8; x_pixel++) {
-      int x_screen = sprite.x - 8 + (sprite.attributes & (1 << 5) ? 7 - x_pixel : x_pixel);
-      if (x_screen < 0 || x_screen >= Framebuffer::WIDTH) continue;
-
-      u8 bit = 7 - x_pixel;
-      u8 color_num = ((byte2 >> bit) & 0x1) << 1 | ((byte1 >> bit) & 0x1);
-
-      if (color_num == 0) continue;  // color 0 is transparent for sprites
-
-      // Apply palette
-      u8 palette_reg = (sprite.attributes & (1 << 4)) ? obp1.get() : obp0.get();
-      u8 color = (palette_reg >> (color_num * 2)) & 0x03;
-
-      // Handle priority flag (OBJ-to-BG Priority bit)
-      bool bg_priority = sprite.attributes & (1 << 7);
-      if (bg_priority) {
-        u8 bg_color = ppu->get_framebuffer().get_pixel(x_screen, line);
-        if (bg_color != 0) continue;  // behind non-zero BG pixel
-      }
-
-      ppu->get_framebuffer().set_pixel(x_screen, line, color);
+    if (behind_bg && ppu->get_tile_renderer().get_bg_color_index(x_screen) != 0U) {
+      continue;
     }
+
+    ppu->get_framebuffer().set_pixel(x_screen, line, (palette >> (color_num * 2U)) & 0x03U);
+  }
+}
+
+void SpriteRenderer::render_scanline(u8 line) {
+  if (!ppu->get_lcd().is_sprite_enabled()) {
+    return;
+  }
+
+  u8 height = (ppu->get_lcd().lcdc.get() & 0x04U) ? 16U : 8U;
+  std::vector<Sprite> sprites = fetch_sprites(line, height);
+
+  /* Draw lowest priority first so the winner ends up on top */
+  for (auto it = sprites.rbegin(); it != sprites.rend(); ++it) {
+    draw_sprite(*it, line, height);
   }
 }
 

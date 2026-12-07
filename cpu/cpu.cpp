@@ -1,11 +1,28 @@
-#include "cpu.hpp"
-#include "log.hpp"
+/************************************************************************************************
+ * @file   cpu.cpp
+ *
+ * @brief  Sharp LR35902 fetch, execute and interrupt dispatch
+ *
+ * @date   2024-11-24
+ * @author Aryan Kashem
+ ************************************************************************************************/
+
+/* Standard library Headers */
+
+/* Inter-component Headers */
 #include "gameboy.hpp"
+#include "log.hpp"
+
+/* Intra-component Headers */
+#include "cpu.hpp"
 
 #define ZERO_FLAG_BIT_OFFSET 7U
 #define SUBTRACTION_FLAG_BIT_OFFSET 6U
 #define HALF_CARRY_FLAG_BIT_OFFSET 5U
 #define CARRY_FLAG_BIT_OFFSET 4U
+
+#define HALT_CYCLES 1U               /* M-cycles burned per step while halted */
+#define INTERRUPT_DISPATCH_CYCLES 5U /* M-cycles to push PC and jump to a vector */
 
 u8 CPU::fetch8() {
   u8 return_val = gameboy->get_memory_controller().read(pc.get());
@@ -44,7 +61,7 @@ void CPU::write16(u16 address, u16 value) {
 u32 CPU::execute(u8 opcode) {
   Cycles instruction_cycles;
   if (opcode == 0xCB) {
-    u8 cb_opcode = fetch8(); // Fetch the CB opcode
+    u8 cb_opcode = fetch8();
     instruction_cycles = opcode_handler.handle_cb_opcode(cb_opcode);
   } else {
     instruction_cycles = opcode_handler.handle_opcode(opcode);
@@ -53,68 +70,54 @@ u32 CPU::execute(u8 opcode) {
   return instruction_cycles;
 }
 
-bool CPU::handle_interrupt(interrupts::flags flag, interrupts::vector vector, u8 fired_interrupts) {
-  if (!((fired_interrupts & static_cast<u8>(flag)) == static_cast<u8>(flag))) {
+u8 CPU::pending_interrupts() const {
+  return interrupt_flag.get() & interrupt_enabled_reg.get() & 0x1FU;
+}
+
+bool CPU::handle_interrupts() {
+  /* Ordered by priority, VBlank (bit 0) is serviced first */
+  static const struct {
+    interrupts::flags flag;
+    interrupts::vector vector;
+  } table[] = {
+    { interrupts::flags::vblank, interrupts::vector::vblank }, { interrupts::flags::lcdc_status, interrupts::vector::lcdc_status },
+    { interrupts::flags::timer, interrupts::vector::timer },   { interrupts::flags::serial, interrupts::vector::serial },
+    { interrupts::flags::joypad, interrupts::vector::joypad },
+  };
+
+  u8 fired_interrupts = pending_interrupts();
+  if (!interrupts_enabled || fired_interrupts == 0U) {
     return false;
   }
 
-  interrupt_flag.set(interrupt_flag.get() & ~(static_cast<u8>(flag)));
-  stack_push_16(pc.get());
-  pc.set(static_cast<u16>(vector));
-  interrupts_enabled = false;
+  for (const auto &entry : table) {
+    u8 mask = static_cast<u8>(entry.flag);
+    if ((fired_interrupts & mask) == 0U) {
+      continue;
+    }
 
-  return true;
+    interrupts_enabled = false;
+    interrupt_flag.set(interrupt_flag.get() & ~mask);
+    stack_push_16(pc.get());
+    pc.set(static_cast<u16>(entry.vector));
+    return true;
+  }
+
+  return false;
 }
 
-void CPU::handle_interrupts() {
-  u8 fired_interrupts = interrupt_flag.get() & interrupt_enabled_reg.get();
-
-  if (!fired_interrupts) {
-    return;
-  }
-
-  if (!interrupts_enabled) {
-    return;
-  }
-
-  // Acknowledge interrupt by setting IME to false (interrupts are disabled after one is handled)
-  interrupts_enabled = false;
-  
-  bool handled_interrupt = false;
-
-  // Interrupts are prioritized. The order here matters.
-  // VBlank (bit 0) -> LCDC Stat (bit 1) -> Timer (bit 2) -> Serial (bit 3) -> Joypad (bit 4)
-  log_debug("fired_interrupts: %u\r\n", fired_interrupts);
-  handled_interrupt = handle_interrupt(interrupts::flags::vblank, interrupts::vector::vblank, fired_interrupts);
-  if (handled_interrupt) {
-    return;
-  }
-
-  handled_interrupt = handle_interrupt(interrupts::flags::lcdc_status, interrupts::vector::lcdc_status, fired_interrupts);
-  if (handled_interrupt) {
-    return;
-  }
-
-  handled_interrupt = handle_interrupt(interrupts::flags::timer, interrupts::vector::timer, fired_interrupts);
-  if (handled_interrupt) {
-    return;
-  }
-
-  handled_interrupt = handle_interrupt(interrupts::flags::serial, interrupts::vector::serial, fired_interrupts);
-  if (handled_interrupt) {
-    return;
-  }
-
-  handled_interrupt = handle_interrupt(interrupts::flags::joypad, interrupts::vector::joypad, fired_interrupts);
-  if (handled_interrupt) {
-    return;
+void CPU::apply_scheduled_ime(bool was_scheduled) {
+  /* DI between EI and here cancels the schedule */
+  if (was_scheduled && ime_scheduled) {
+    interrupts_enabled = true;
+    ime_scheduled = false;
   }
 }
 
 u8 CPU::get_byte_from_pc() {
   u8 byte = gameboy->get_memory_controller().read(pc.get());
   pc.increment();
-  return byte; // No cycle addition here, as fetch8() is the primary byte fetch mechanism
+  return byte;  // Cycles come from the opcode table
 }
 
 i8 CPU::get_signed_byte_from_pc() {
@@ -145,7 +148,7 @@ bool CPU::is_condition(Condition condition) {
     case Condition::NZ:
       should_branch = !get_zero();
       break;
-    default: // Should not happen
+    default:  // Should not happen
       should_branch = false;
       break;
   }
@@ -154,12 +157,8 @@ bool CPU::is_condition(Condition condition) {
   return should_branch;
 }
 
-void CPU::request_interrupt(u8 interrupt_bit) {
-  u16 interrupt_reg_val = interrupt_flag.get();
-
-  interrupt_reg_val |= 1U << interrupt_bit;
-
-  interrupt_flag.set(interrupt_reg_val);
+void CPU::request_interrupt(interrupts::flags flag) {
+  interrupt_flag.set(interrupt_flag.get() | static_cast<u8>(flag));
 }
 
 void CPU::set_zero(bool value) {
@@ -249,6 +248,7 @@ u16 CPU::stack_pop_16() {
 CPU::CPU() : opcode_handler(), af(a, f), bc(b, c), de(d, e), hl(h, l) {}
 
 void CPU::init() {
+  /* Register values left by the DMG boot ROM, see pandocs Power Up Sequence */
   af.set(0x01B0);
   bc.set(0x0013);
   de.set(0x00D8);
@@ -257,34 +257,38 @@ void CPU::init() {
   pc.set(PROGRAM_COUNTER_START_VALUE);
 
   interrupts_enabled = false;
+  ime_scheduled = false;
   halted = false;
   branch_taken = false;
   cycles = 0U;
 
   interrupt_flag.set(0xE1U);
   interrupt_enabled_reg.set(0x00U);
-  
+
   log_debug("PC On init: %u\r\n", pc.get());
 }
 
 u32 CPU::step() {
   branch_taken = false;
 
+  /* HALT wakes on any pending interrupt, even with IME off */
   if (halted) {
-    u8 pending_interrupts = interrupt_flag.get() & interrupt_enabled_reg.get();
-    if (pending_interrupts) {
-      halted = false;
-    } else {
-      cycles += 4;
-      return true;
+    if (pending_interrupts() == 0U) {
+      return HALT_CYCLES;
     }
+    halted = false;
   }
 
-  // Handle interrupts before fetching the next opcode (IME check is inside handle_interrupts)
-  handle_interrupts();
+  if (handle_interrupts()) {
+    return INTERRUPT_DISPATCH_CYCLES;
+  }
 
-  u8 opcode = fetch8(); // Fetching the opcode increments PC and adds 4 cycles
-  return execute(opcode);      // This will now add the remaining cycles for the instruction
+  bool ime_was_scheduled = ime_scheduled;
+  u8 opcode = fetch8();
+  u32 instruction_cycles = execute(opcode);
+  apply_scheduled_ime(ime_was_scheduled);
+
+  return instruction_cycles;
 }
 
 void CPU::set_gameboy(Gameboy *gb) {
