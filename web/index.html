@@ -131,35 +131,94 @@
       <p class="note">Read straight out of WASM memory ten times a second while the game runs.</p>
     </div>
 
-    <div class="inside-grid">
-      <article class="dbg-card" aria-labelledby="dbg-cpu-title">
-        <h3 id="dbg-cpu-title">CPU <span>Sharp LR35902</span></h3>
-        <dl class="dbg-regs" id="dbg-cpu"></dl>
-        <div class="dbg-flags" id="dbg-flags"></div>
-        <p class="dbg-line">Next <code id="dbg-op">-</code></p>
-        <dl class="dbg-regs" id="dbg-int"></dl>
+    <div class="probes">
+      <article class="probe" aria-labelledby="dbg-cpu-title">
+        <div class="probe-text">
+          <p class="probe-num">01</p>
+          <h3 id="dbg-cpu-title">CPU registers</h3>
+          <p>The processor's working state. Every instruction the game runs reads and writes these six 16-bit registers.</p>
+          <ul class="probe-read">
+            <li>PC is the address of the next instruction, SP is the top of the stack.</li>
+            <li>The flags light up when the last result was zero (Z), a subtraction (N), a carry out of bit 3 (H) or a carry out of the top bit (C).</li>
+            <li>Halted means the CPU is waiting for an interrupt, which is where it spends most of each frame.</li>
+          </ul>
+          <dl class="dbg-regs" id="dbg-int"></dl>
+        </div>
+        <div class="probe-stage">
+          <dl class="reg-file" id="dbg-cpu"></dl>
+          <div class="dbg-flags" id="dbg-flags" aria-label="Flags"></div>
+          <p class="next-op"><span>Next instruction</span><code id="dbg-op">-</code></p>
+        </div>
       </article>
 
-      <article class="dbg-card" aria-labelledby="dbg-bg-title">
-        <h3 id="dbg-bg-title">Background map <span>32 x 32 tiles</span></h3>
-        <canvas class="dbg-canvas" id="dbg-bg" width="256" height="256" aria-label="Background tile map, the outlined box is the visible screen"></canvas>
-        <dl class="dbg-regs" id="dbg-ppu"></dl>
+      <article class="probe" aria-labelledby="dbg-bg-title">
+        <div class="probe-text">
+          <p class="probe-num">02</p>
+          <h3 id="dbg-bg-title">Background map</h3>
+          <p>A 32 by 32 grid of tiles, 256 pixels square, that the game paints its world onto. The outlined box is the 160 by 144 slice the screen shows.</p>
+          <ul class="probe-read">
+            <li>Scrolling moves the box over the map (SCX, SCY), the map itself stays put.</li>
+            <li>The box wraps past the right and bottom edges back to the other side.</li>
+            <li>LY is the line being drawn, 144 to 153 is the vertical blank where games update the map.</li>
+          </ul>
+          <dl class="dbg-regs" id="dbg-ppu"></dl>
+        </div>
+        <div class="probe-stage">
+          <canvas class="dbg-canvas" id="dbg-bg" width="256" height="256" aria-label="Background tile map, the outlined box is the visible screen"></canvas>
+        </div>
       </article>
 
-      <article class="dbg-card" aria-labelledby="dbg-tiles-title">
-        <h3 id="dbg-tiles-title">Tile data <span>384 tiles in VRAM</span></h3>
-        <canvas class="dbg-canvas" id="dbg-tiles" width="128" height="192" aria-label="Every tile in video RAM"></canvas>
+      <article class="probe" aria-labelledby="dbg-tiles-title">
+        <div class="probe-text">
+          <p class="probe-num">03</p>
+          <h3 id="dbg-tiles-title">Tile data</h3>
+          <p>Every 8 by 8 tile in video RAM, all 384 of them. The map and the sprites never store pixels, only tile numbers that point here.</p>
+          <ul class="probe-read">
+            <li>Each tile is 16 bytes, two bits per pixel, so four shades.</li>
+            <li>Letters, walls and characters are all built from these blocks.</li>
+            <li>The game rewrites tiles between scenes, watch this change when it loads a new room.</li>
+          </ul>
+          <dl class="dbg-regs" id="dbg-vram"></dl>
+        </div>
+        <div class="probe-stage">
+          <canvas class="dbg-canvas" id="dbg-tiles" width="128" height="192" aria-label="Every tile in video RAM"></canvas>
+        </div>
       </article>
 
-      <article class="dbg-card" aria-labelledby="dbg-oam-title">
-        <h3 id="dbg-oam-title">Sprites <span id="dbg-oam-count">40 in OAM</span></h3>
-        <canvas class="dbg-canvas" id="dbg-oam" width="80" height="90" aria-label="The 40 sprite slots, faded ones are off screen"></canvas>
+      <article class="probe" aria-labelledby="dbg-oam-title">
+        <div class="probe-text">
+          <p class="probe-num">04</p>
+          <h3 id="dbg-oam-title">Sprites</h3>
+          <p>Object memory holds 40 sprites, the pieces that move on their own over the background. Each slot here is one sprite, faded ones are parked off screen.</p>
+          <ul class="probe-read">
+            <li>A sprite is 4 bytes, its Y, its X, a tile number and flags for flipping and palette.</li>
+            <li>Only 10 sprites can share a line, so games juggle them.</li>
+          </ul>
+          <dl class="dbg-regs" id="dbg-obj"></dl>
+        </div>
+        <div class="probe-stage">
+          <canvas class="dbg-canvas" id="dbg-oam" width="80" height="90" aria-label="The 40 sprite slots, faded ones are off screen"></canvas>
+        </div>
       </article>
 
-      <article class="dbg-card" aria-labelledby="dbg-cart-title">
-        <h3 id="dbg-cart-title">Cartridge and timing</h3>
-        <dl class="dbg-regs" id="dbg-cart"></dl>
-        <dl class="dbg-regs" id="dbg-timer"></dl>
+      <article class="probe" aria-labelledby="dbg-cart-title">
+        <div class="probe-text">
+          <p class="probe-num">05</p>
+          <h3 id="dbg-cart-title">Cartridge and timer</h3>
+          <p>The CPU can only see 32 KB of cartridge at once, so bigger games swap 16 KB banks in and out. Bank 0 is always mapped, the lit square is the bank in the switchable slot.</p>
+          <ul class="probe-read">
+            <li>DIV counts up 16,384 times a second and never stops.</li>
+            <li>TIMA counts at a rate the game picks and raises an interrupt when it wraps.</li>
+          </ul>
+          <dl class="dbg-regs" id="dbg-cart"></dl>
+        </div>
+        <div class="probe-stage probe-stage--stack">
+          <div class="banks-wrap">
+            <p class="stage-label">ROM banks</p>
+            <div class="banks" id="dbg-banks" aria-label="ROM banks, the lit one is mapped"></div>
+          </div>
+          <div class="meters" id="dbg-meters"></div>
+        </div>
       </article>
     </div>
 

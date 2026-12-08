@@ -1,7 +1,7 @@
 /************************************************************************************************
  * @file   debug.js
  *
- * @brief  Live debug panels, CPU registers, tile data, background map, sprites and cartridge state
+ * @brief  Live debug panels, CPU registers, background map, tile data, sprites, cartridge banks and timer
  *
  * @date   2026-12-07
  * @author Aryan Kashem
@@ -34,6 +34,8 @@ const view = {
   last: 0,
   fields: {},
   canvases: {},
+  meters: {},
+  bankCount: -1,
 };
 
 /* ---------------- Setup ---------------- */
@@ -65,6 +67,21 @@ function buildFlags() {
   }
 }
 
+function buildMeters() {
+  for (const name of ['DIV', 'TIMA']) {
+    const row = document.createElement('div');
+    row.className = 'meter';
+    row.innerHTML = `<span>${name}</span><span class="meter-bar"><i></i></span><span>00</span>`;
+    $('dbg-meters').append(row);
+    view.meters[name] = { bar: row.querySelector('i'), value: row.lastElementChild };
+  }
+}
+
+function setMeter(name, value) {
+  view.meters[name].bar.style.width = `${(value / 255) * 100}%`;
+  view.meters[name].value.textContent = hex(value, 2);
+}
+
 function setupCanvas(id) {
   const canvas = $(id);
   const ctx = canvas.getContext('2d');
@@ -84,9 +101,11 @@ export function initDebug(gb) {
   buildRows('dbg-cpu', ['PC', 'SP', 'AF', 'BC', 'DE', 'HL']);
   buildRows('dbg-int', ['IME', 'IE', 'IF', 'State']);
   buildRows('dbg-ppu', ['LCDC', 'Mode', 'LY', 'SCX', 'SCY', 'WX', 'WY', 'BGP']);
-  buildRows('dbg-cart', ['Mapper', 'ROM bank', 'RAM bank', 'Cycles']);
-  buildRows('dbg-timer', ['DIV', 'TIMA', 'TMA', 'Timer', 'WASM', 'Speed']);
+  buildRows('dbg-vram', ['In use', 'Map at', 'Tiles at']);
+  buildRows('dbg-obj', ['On screen', 'Size', 'OBP0', 'OBP1']);
+  buildRows('dbg-cart', ['Mapper', 'ROM bank', 'RAM bank', 'Timer', 'Cycles', 'WASM', 'Speed']);
   buildFlags();
+  buildMeters();
   ['dbg-bg', 'dbg-tiles', 'dbg-oam'].forEach(setupCanvas);
 
   new IntersectionObserver((entries) => {
@@ -144,18 +163,31 @@ function drawPpu(s) {
   setRow('dbg-ppu', 'BGP', hex(s.BGP, 2));
 }
 
-function drawCart(s, stats) {
-  setRow('dbg-cart', 'Mapper', MAPPERS[s.MAPPER] || '?');
-  setRow('dbg-cart', 'ROM bank', `${s.ROM_BANK % Math.max(s.ROM_BANKS, 1)} / ${s.ROM_BANKS}`);
-  setRow('dbg-cart', 'RAM bank', String(s.RAM_BANK));
-  setRow('dbg-cart', 'Cycles', `${s.CYCLES} M`);
+/* One square per 16 KB ROM bank, rebuilt only when a new cartridge changes the count */
+function drawBanks(count, mapped) {
+  const strip = $('dbg-banks');
+  if (count !== view.bankCount) {
+    view.bankCount = count;
+    strip.replaceChildren(...Array.from({ length: count }, () => document.createElement('span')));
+  }
+  [...strip.children].forEach((cell, i) => {
+    cell.classList.toggle('fixed', i === 0);
+    cell.classList.toggle('on', i === mapped);
+  });
+}
 
-  setRow('dbg-timer', 'DIV', hex(s.DIV, 2));
-  setRow('dbg-timer', 'TIMA', hex(s.TIMA, 2));
-  setRow('dbg-timer', 'TMA', hex(s.TMA, 2));
-  setRow('dbg-timer', 'Timer', s.TAC & 0x04 ? `${TIMER_HZ[s.TAC & 0x03]} Hz` : 'Off');
-  setRow('dbg-timer', 'WASM', `${stats.emuMs.toFixed(2)} ms`);
-  setRow('dbg-timer', 'Speed', `${stats.speed}x`);
+function drawCart(s, stats) {
+  const mapped = s.ROM_BANK % Math.max(s.ROM_BANKS, 1);
+  setRow('dbg-cart', 'Mapper', MAPPERS[s.MAPPER] || '?');
+  setRow('dbg-cart', 'ROM bank', `${mapped} of ${s.ROM_BANKS}`);
+  setRow('dbg-cart', 'RAM bank', String(s.RAM_BANK));
+  setRow('dbg-cart', 'Timer', s.TAC & 0x04 ? `${TIMER_HZ[s.TAC & 0x03]} Hz` : 'Off');
+  setRow('dbg-cart', 'Cycles', `${s.CYCLES} M`);
+  setRow('dbg-cart', 'WASM', `${stats.emuMs.toFixed(2)} ms`);
+  setRow('dbg-cart', 'Speed', `${stats.speed}x`);
+  drawBanks(s.ROM_BANKS, mapped);
+  setMeter('DIV', s.DIV);
+  setMeter('TIMA', s.TIMA);
 }
 
 /* ---------------- Pixel panels ---------------- */
@@ -179,7 +211,20 @@ function putPixel(data, width, x, y, rgba, alpha = 255) {
 /* Map a colour index through a palette register (BGP, OBP0, OBP1) */
 const shadeOf = (palette, index) => (palette >> (index * 2)) & 0x03;
 
-function drawTiles(vram, shades, bgp) {
+/* Tiles with at least one non-zero byte */
+function countTilesInUse(vram) {
+  let used = 0;
+  for (let t = 0; t < TILE_COUNT; t++) {
+    used += vram.subarray(t * 16, t * 16 + 16).some((b) => b !== 0) ? 1 : 0;
+  }
+  return used;
+}
+
+function drawTiles(vram, shades, s) {
+  const bgp = s.BGP;
+  setRow('dbg-vram', 'In use', `${countTilesInUse(vram)} of ${TILE_COUNT}`);
+  setRow('dbg-vram', 'Map at', s.LCDC & 0x08 ? '9C00' : '9800');
+  setRow('dbg-vram', 'Tiles at', s.LCDC & 0x10 ? '8000' : '8800');
   const { ctx, image } = view.canvases['dbg-tiles'];
   for (let t = 0; t < TILE_COUNT; t++) {
     const ox = (t % 16) * 8;
@@ -231,6 +276,7 @@ function drawSprites(vram, oam, shades, s) {
   const tall = (s.LCDC & 0x04) !== 0;
   const width = image.width;
   image.data.fill(0);
+  const slot = shades[0];
 
   let onScreen = 0;
   for (let n = 0; n < SPRITE_COUNT; n++) {
@@ -247,12 +293,17 @@ function drawSprites(vram, oam, shades, s) {
         const index = tilePixel(vram, base, x, y);
         if (index !== 0) {
           putPixel(image.data, width, ox + x, oy + y, shades[shadeOf(palette, index)], visible ? 255 : 70);
+        } else {
+          putPixel(image.data, width, ox + x, oy + y, slot, visible ? 60 : 25); // Faint slot so empty sprites still show
         }
       }
     }
   }
   ctx.putImageData(image, 0, 0);
-  $('dbg-oam-count').textContent = `${onScreen} of 40 on screen`;
+  setRow('dbg-obj', 'On screen', `${onScreen} of ${SPRITE_COUNT}`);
+  setRow('dbg-obj', 'Size', tall ? '8x16' : '8x8');
+  setRow('dbg-obj', 'OBP0', hex(s.OBP0, 2));
+  setRow('dbg-obj', 'OBP1', hex(s.OBP1, 2));
 }
 
 /* ---------------- Refresh ---------------- */
@@ -276,7 +327,7 @@ export function refreshDebug(now, stats) {
   drawCpu(s);
   drawPpu(s);
   drawCart(s, stats);
-  drawTiles(vram, shades, s.BGP);
+  drawTiles(vram, shades, s);
   drawBackground(vram, shades, s);
   drawSprites(vram, oam, shades, s);
 }
