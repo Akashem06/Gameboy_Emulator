@@ -16,10 +16,13 @@ Controls
   Enter             Start
   Backspace         Select
   Hold Tab          Fast forward
+  M                 Mute
 
 Saves
 -----
-Games with battery saves (Pokemon, Zelda, ...) write <game>.sav next to the
-ROM when you switch games or close the window.
+Games with battery saves (Pokemon, Zelda, ...) keep <game>.sav next to the
+ROM. Save inside the game as usual, the emulator writes the file a few seconds
+later and again when you close the window. Keep the .sav named like the ROM
+and it loads the next time you open that game.
 
-Not emulated yet: audio, Game Boy Color.
+Not emulated yet: Game Boy Color.

@@ -8,6 +8,7 @@
  ************************************************************************************************/
 
 /* Standard library Headers */
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <utility>
@@ -356,9 +357,24 @@ void Cartridge::write_save(const std::string &path) {
     return;
   }
 
-  std::ofstream file(path, std::ios::binary);
-  file.write(reinterpret_cast<const char *>(ram_banks.data()), ram_banks.size());
-  log_info("Wrote save %s\n", path.c_str());
+  /* Write a temp file then swap it in, so a crash mid-write never leaves a torn save */
+  std::string temp_path = path + ".tmp";
+  {
+    std::ofstream file(temp_path, std::ios::binary);
+    file.write(reinterpret_cast<const char *>(ram_banks.data()), ram_banks.size());
+    if (!file) {
+      log_error("Failed to write save %s\n", temp_path.c_str());
+      return;
+    }
+  }
+
+  std::error_code error;
+  std::filesystem::rename(temp_path, path, error);
+  if (error) {
+    log_error("Failed to replace save %s: %s\n", path.c_str(), error.message().c_str());
+    return;
+  }
+  log_debug("Wrote save %s\n", path.c_str());
 }
 
 u8 Cartridge::read_rom_bank(u32 bank, Address address) {

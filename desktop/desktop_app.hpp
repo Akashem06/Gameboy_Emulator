@@ -12,6 +12,7 @@
 /* Standard library Headers */
 #include <memory>
 #include <string>
+#include <vector>
 
 /* Inter-component Headers */
 #include "config.hpp"
@@ -34,7 +35,8 @@
  * @class   DesktopApp
  * @brief   Runs the emulator in an SDL window at ~59.7 fps
  * @details A ROM comes from the command line or from a file dropped onto the window. Dropping a new
- *          ROM swaps games. Battery RAM is read from and written to <rom>.sav next to the ROM
+ *          ROM swaps games. Battery RAM is read from <rom>.sav next to the ROM, and written back every
+ *          few seconds when it changed, and again on exit
  */
 class DesktopApp {
  public:
@@ -59,11 +61,14 @@ class DesktopApp {
   void unload();
   void present_frame(u32 frame_cycles);
   void play_audio();
+  void autosave();
 
   Config *config;                   /**< Runtime options */
   SDLUI ui;                         /**< Window and input */
   std::unique_ptr<Gameboy> gameboy; /**< Loaded console, null until a ROM loads */
   std::string save_path;            /**< .sav path of the loaded ROM */
+  std::vector<u8> saved_ram;        /**< Battery RAM as last written to save_path */
+  u32 frames_since_save = 0U;       /**< Frames since autosave() last checked */
   Framebuffer idle_screen;          /**< Blank LCD shown until a ROM loads */
 
 #ifdef GB_DEBUGGER

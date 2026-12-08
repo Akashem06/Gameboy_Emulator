@@ -273,6 +273,7 @@ class Cartridge {
 
   /**
    * @brief   Write battery RAM to a .sav file, no-op without a battery
+   * @details Writes path.tmp first and renames it over path, so the old save survives a failed write
    * @param   path Save file path
    */
   void write_save(const std::string &path);

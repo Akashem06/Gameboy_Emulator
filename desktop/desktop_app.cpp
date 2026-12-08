@@ -16,6 +16,7 @@
 #include "desktop_app.hpp"
 
 static const char *IDLE_TITLE = "Gameboy - drop a .gb file here";
+static constexpr u32 AUTOSAVE_FRAMES = 180U; /**< About 3 seconds, same as the web build */
 
 std::string save_path_for(const std::string &rom_path) {
   size_t dot = rom_path.find_last_of('.');
@@ -47,6 +48,7 @@ int DesktopApp::run(const std::string &rom_path) {
     u32 frame_cycles = gameboy ? gameboy->run_frame() : 0U;
     present_frame(frame_cycles);
     play_audio();
+    autosave();
 
     /* Poll events once per frame, polling per instruction is far too slow */
     ui.handleEvents(gameboy ? &gameboy->get_input() : nullptr);
@@ -69,6 +71,7 @@ bool DesktopApp::load(const std::string &rom_path) {
   gameboy = std::move(next);
   save_path = save_path_for(rom_path);
   gameboy->get_cartridge().load_save(save_path);
+  saved_ram = gameboy->get_cartridge().get_ram();
   ui.set_title("Gameboy - " + gameboy->get_cartridge().get_title());
   return true;
 }
@@ -77,6 +80,20 @@ void DesktopApp::unload() {
   if (gameboy) {
     gameboy->get_cartridge().write_save(save_path);
     gameboy.reset();
+  }
+}
+
+void DesktopApp::autosave() {
+  if (!gameboy || ++frames_since_save < AUTOSAVE_FRAMES) {
+    return;
+  }
+  frames_since_save = 0U;
+
+  /* Only touch the disk when the game wrote to battery RAM */
+  Cartridge &cartridge = gameboy->get_cartridge();
+  if (cartridge.has_battery() && cartridge.get_ram() != saved_ram) {
+    cartridge.write_save(save_path);
+    saved_ram = cartridge.get_ram();
   }
 }
 
