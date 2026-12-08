@@ -36,22 +36,29 @@ class SDLUI {
   static constexpr u16 SCREEN_HEIGHT = Framebuffer::HEIGHT * SCALE; /**< Window height */
   static constexpr double FRAME_SECONDS = 70224.0 / 4194304.0;      /**< T-cycles per frame / clock (about 16.74ms) */
 
-  bool abort_event = false;    /**< Window close seen */
+  bool abort_event = false;                       /**< Window close seen */
+  static constexpr u32 AUDIO_LEAD_FRAMES = 1600U; /**< Silence queued after an underrun (about 33ms) */
+  static constexpr u32 AUDIO_MAX_FRAMES = 4800U;  /**< Queue cap, newer audio is dropped past 100ms */
+
   bool fast_forward = false;   /**< Tab held */
+  bool muted = false;          /**< M toggles, sound is dropped instead of queued */
+  u32 audio_device = 0U;       /**< SDL audio device, 0 if none could be opened */
   u64 next_frame_counter = 0U; /**< Performance counter value the next frame is due at */
   std::string dropped_file;    /**< Path of a file dropped since take_dropped_file() */
 
   void handle_key(Input *input, int keycode, bool pressed);
+  void open_audio();
 
  public:
-  /** @brief  Initialize SDL video and open the window */
+  /** @brief  Initialize SDL video and audio, open the window and the audio device */
   SDLUI();
   /** @brief  Destroy the window and shut SDL down */
   ~SDLUI();
 
   /**
    * @brief   Drain SDL events, forwarding mapped keys to the joypad
-   * @details Arrows = D-pad, Z = A, X = B, Enter = Start, Backspace = Select, hold Tab to fast-forward.
+   * @details Arrows = D-pad, Z = A, X = B, Enter = Start, Backspace = Select, hold Tab to fast-forward,
+   *          M toggles sound.
    *          A file dropped on the window is kept for take_dropped_file()
    * @param   input Joypad that receives presses and releases, nullptr while no ROM is loaded
    */
@@ -81,6 +88,21 @@ class SDLUI {
    * @param   fb Frame to draw
    */
   void renderFrame(Framebuffer &fb);
+
+  /**
+   * @brief   Queue a frame of sound for playback
+   * @details Skipped while muted or fast-forwarding. After an underrun a little silence goes first so
+   *          playback has a lead, and audio past AUDIO_MAX_FRAMES is dropped so latency stays bounded
+   * @param   samples Interleaved left, right floats
+   * @param   frames Stereo frames in samples
+   */
+  void queue_audio(const float *samples, u32 frames);
+
+  /**
+   * @brief   Turn sound off or on
+   * @param   mute True to stop queueing sound
+   */
+  void set_muted(bool mute);
 
   /**
    * @brief   Sleep until the next frame is due, about 59.7 fps, skipped while fast-forwarding

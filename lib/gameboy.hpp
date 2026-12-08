@@ -14,6 +14,7 @@
 #include <vector>
 
 /* Inter-component Headers */
+#include "apu.hpp"
 #include "cartridge.hpp"
 #include "common.hpp"
 #include "cpu.hpp"
@@ -123,6 +124,11 @@ class Gameboy {
     return timer;
   }
 
+  /** @brief  Get the APU, frontends drain its samples once per frame */
+  APU &get_apu() {
+    return apu;
+  }
+
   /** @brief  Get the serial port */
   Serial &get_serial() {
     return serial;
@@ -149,6 +155,7 @@ class Gameboy {
   MemoryController mem_ctrl; /**< Bus */
   Cartridge cartridge;       /**< ROM, RAM and MBC */
   Timer timer;               /**< DIV and TIMA */
+  APU apu;                   /**< Sound */
   Serial serial;             /**< Link port */
   Input input;               /**< Joypad */
 

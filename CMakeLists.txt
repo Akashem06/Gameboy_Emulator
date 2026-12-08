@@ -20,7 +20,7 @@ option(GB_DEBUGGER "Build the register debugger window (needs SDL2_ttf)" OFF)
 set(WARNINGS -Wall -Wextra -Wpedantic)
 
 ################################ Core (no SDL, no platform code) ################################
-set(CORE_DIRS cartridge cpu lib mem peripheral utils video)
+set(CORE_DIRS audio cartridge cpu lib mem peripheral utils video)
 
 foreach(DIR ${CORE_DIRS})
   file(GLOB DIR_SOURCES "${PROJECT_SOURCE_DIR}/${DIR}/*.cpp")

@@ -1,7 +1,7 @@
 /************************************************************************************************
  * @file   game_run.cpp
  *
- * @brief  Headless game runner with scripted input and PNG screenshots
+ * @brief  Headless game runner with scripted input, PNG screenshots and a WAV of the sound
  *
  * @date   2026-12-07
  * @author Aryan Kashem
@@ -9,6 +9,7 @@
  * @details Run as game_run <rom> <out_dir> <frames> [inputs] [shots]
  *          - inputs is a comma list of frame:button:hold, buttons U D L R A B S(tart) E(select)
  *          - shots is a comma list of frames saved as <out_dir>/fNNNNN.png (2x scale)
+ *          - the whole run's sound is saved as <out_dir>/audio.wav (48kHz, 16-bit stereo)
  *          - e.g. game_run ROM/pokemon_red.gb out 3000 "600:S:5,900:A:5" "700,1000,3000"
  ************************************************************************************************/
 
@@ -138,6 +139,38 @@ static void s_write_png(const std::string &path, Framebuffer &fb) {
   fclose(file);
 }
 
+static void s_write_le(FILE *file, u32 value, u32 bytes) {
+  for (u32 i = 0U; i < bytes; i++) {
+    fputc(static_cast<int>((value >> (8U * i)) & 0xFFU), file);
+  }
+}
+
+/* 16-bit PCM WAV, samples are interleaved left, right floats in -1 - 1 */
+static void s_write_wav(const std::string &path, const std::vector<float> &samples) {
+  FILE *file = fopen(path.c_str(), "wb");
+  if (file == nullptr) {
+    return;
+  }
+
+  const u32 data_bytes = static_cast<u32>(samples.size() * 2U);
+  fwrite("RIFF", 1U, 4U, file);
+  s_write_le(file, 36U + data_bytes, 4U);
+  fwrite("WAVEfmt ", 1U, 8U, file);
+  s_write_le(file, 16U, 4U);                    // Format chunk size
+  s_write_le(file, 1U, 2U);                     // PCM
+  s_write_le(file, 2U, 2U);                     // Channels
+  s_write_le(file, APU::SAMPLE_RATE, 4U);       // Sample rate
+  s_write_le(file, APU::SAMPLE_RATE * 4U, 4U);  // Bytes per second
+  s_write_le(file, 4U, 2U);                     // Bytes per frame
+  s_write_le(file, 16U, 2U);                    // Bits per sample
+  fwrite("data", 1U, 4U, file);
+  s_write_le(file, data_bytes, 4U);
+  for (float sample : samples) {
+    s_write_le(file, static_cast<u16>(static_cast<i16>(sample * 32767.0F)), 2U);
+  }
+  fclose(file);
+}
+
 static void s_apply_presses(Input &input, const std::vector<Press> &presses, int frame) {
   for (const Press &press : presses) {
     if (frame == press.frame) {
@@ -154,7 +187,7 @@ int main(int argc, char **argv) {
     return 2;
   }
 
-  Config config = { false, true, false, true, false };
+  Config config = { false, true, false, true, false, true };
   Gameboy gameboy(&config);
   if (!gameboy.load_rom_file(argv[1])) {
     return 1;
@@ -164,10 +197,15 @@ int main(int argc, char **argv) {
   int frames = atoi(argv[3]);
   std::vector<Press> presses = s_parse_presses(argc > 4 ? argv[4] : nullptr);
   std::vector<std::string> shots = s_split(argc > 5 ? argv[5] : nullptr);
+  std::vector<float> audio;
 
   for (int frame = 1; frame <= frames; frame++) {
     gameboy.run_frame();
     s_apply_presses(gameboy.get_input(), presses, frame);
+
+    APU &apu = gameboy.get_apu();
+    audio.insert(audio.end(), apu.sample_data(), apu.sample_data() + apu.sample_count() * 2U);
+    apu.clear_samples();
 
     for (const std::string &shot : shots) {
       if (atoi(shot.c_str()) == frame) {
@@ -178,6 +216,7 @@ int main(int argc, char **argv) {
     }
   }
 
+  s_write_wav(out_dir + "/audio.wav", audio);
   printf("ran %d frames, PC=%04X\n", frames, gameboy.get_cpu().pc.get());
   return 0;
 }

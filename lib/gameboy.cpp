@@ -17,7 +17,7 @@
 /* Intra-component Headers */
 #include "gameboy.hpp"
 
-Gameboy::Gameboy(Config *cfg) : cpu(), ppu(), mem_ctrl(), cartridge(), timer(), serial(), input() {
+Gameboy::Gameboy(Config *cfg) : cpu(), ppu(), mem_ctrl(), cartridge(), timer(), apu(), serial(), input() {
   cpu.set_gameboy(this);
   ppu.set_gameboy(this);
   mem_ctrl.set_gameboy(this);
@@ -70,6 +70,7 @@ void Gameboy::boot() {
 
   /* Boot ROM is skipped, CPU starts with post-boot register values */
   cpu.init();
+  apu.reset();
   mem_ctrl.disable_boot_rom();
 
   running = true;
@@ -83,6 +84,7 @@ u32 Gameboy::step() {
 
   timer.tick(cycles);
   ppu.tick(cycles);
+  apu.tick(cycles);
   ticks += cycles;
 
   if (config->exit_on_infinite_jr && is_infinite_jr(pc_before)) {

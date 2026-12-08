@@ -89,6 +89,10 @@ u8 MemoryController::read(const Address address) {
 u8 MemoryController::read_io(const Address address) {
   u8 value = 0x00U;
 
+  if (MEMORY_IN_RANGE(address, APU_FIRST_REGISTER, APU_LAST_REGISTER)) {
+    return gameboy->get_apu().read(address);
+  }
+
   switch (address) {
     case 0xFF00U:
       value = gameboy->get_input().get_input();
@@ -144,94 +148,6 @@ u8 MemoryController::read_io(const Address address) {
     case 0xFF0FU:
       /* Upper 3 bits of IF are unused and read as 1 */
       value = gameboy->get_cpu().interrupt_flag.get() | 0xE0U;
-      break;
-
-    /* TODO: Audio channel 1, tone and sweep */
-    case 0xFF10U:
-    case 0xFF11U:
-    case 0xFF12U:
-    case 0xFF13U:
-    case 0xFF14U:
-      value = 0xFFU;
-      break;
-
-    case 0xFF15U:
-      log_warn("Unimplemented warning, attempting to read from unused IO address 0x%x\r\n", address);
-      value = 0xFFU;
-      break;
-
-    /* TODO: Audio channel 2, tone */
-    case 0xFF16U:
-    case 0xFF17U:
-    case 0xFF18U:
-    case 0xFF19U:
-      value = 0xFFU;
-      break;
-
-    /* TODO: Audio channel 3, wave output */
-    case 0xFF1AU:
-    case 0xFF1BU:
-    case 0xFF1CU:
-    case 0xFF1DU:
-    case 0xFF1EU:
-    case 0xFF1FU:
-      value = 0xFF;
-      break;
-
-    /* TODO: Audio channel 4, noise */
-    case 0xFF20U:
-    case 0xFF21U:
-    case 0xFF22U:
-    case 0xFF23U:
-      value = 0xFFU;
-      break;
-
-    /* TODO: Audio channel control, on/off and volume */
-    case 0xFF24U:
-      value = 0xFFU;
-      break;
-
-    /* TODO: Audio output terminal select */
-    case 0xFF25U:
-      value = 0xFFU;
-      break;
-
-    /* TODO: Audio master on/off */
-    case 0xFF26U:
-      value = 0xFFU;
-      break;
-
-    case 0xFF27U:
-    case 0xFF28U:
-    case 0xFF29U:
-    case 0xFF2AU:
-    case 0xFF2BU:
-    case 0xFF2CU:
-    case 0xFF2DU:
-    case 0xFF2EU:
-    case 0xFF2FU:
-      log_warn("Unimplemented warning, attempting to read from unused IO address 0x%x\r\n", address);
-      value = 0xFFU;
-      break;
-
-    /* TODO: Audio wave pattern RAM */
-    case 0xFF30U:
-    case 0xFF31U:
-    case 0xFF32U:
-    case 0xFF33U:
-    case 0xFF34U:
-    case 0xFF35U:
-    case 0xFF36U:
-    case 0xFF37U:
-    case 0xFF38U:
-    case 0xFF39U:
-    case 0xFF3AU:
-    case 0xFF3BU:
-    case 0xFF3CU:
-    case 0xFF3DU:
-    case 0xFF3EU:
-    case 0xFF3FU:
-      value = 0xFFU;
       break;
 
     case 0xFF40U:
@@ -481,6 +397,11 @@ void MemoryController::write(const Address address, u8 byte) {
 }
 
 void MemoryController::write_io(const Address address, u8 byte) {
+  if (MEMORY_IN_RANGE(address, APU_FIRST_REGISTER, APU_LAST_REGISTER)) {
+    gameboy->get_apu().write(address, byte);
+    return;
+  }
+
   switch (address) {
     case 0xFF00U:
       gameboy->get_input().write(byte);
@@ -528,88 +449,6 @@ void MemoryController::write_io(const Address address, u8 byte) {
 
     case 0xFF0FU:
       gameboy->get_cpu().interrupt_flag.set(byte);
-      break;
-
-    /* TODO: Audio channel 1, tone and sweep */
-    case 0xFF10U:
-    case 0xFF11U:
-    case 0xFF12U:
-    case 0xFF13U:
-    case 0xFF14U:
-      break;
-
-    case 0xFF15U:
-      log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
-      break;
-
-    /* TODO: Audio channel 2, tone */
-    case 0xFF16U:
-    case 0xFF17U:
-    case 0xFF18U:
-    case 0xFF19U:
-      break;
-
-    /* TODO: Audio channel 3, wave output */
-    case 0xFF1AU:
-    case 0xFF1BU:
-    case 0xFF1CU:
-    case 0xFF1DU:
-    case 0xFF1EU:
-      break;
-
-    case 0xFF1FU:
-      log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
-      break;
-
-    /* TODO: Audio channel 4, noise */
-    case 0xFF20U:
-    case 0xFF21U:
-    case 0xFF22U:
-    case 0xFF23U:
-      break;
-
-    /* TODO: Audio channel control, on/off and volume */
-    case 0xFF24U:
-      break;
-
-    /* TODO: Audio output terminal select */
-    case 0xFF25U:
-      break;
-
-    /* TODO: Audio master on/off */
-    case 0xFF26U:
-      log_warn("Wrote to sound on/off address 0x%x - 0x%x\r\n", address, byte);
-      break;
-
-    case 0xFF27U:
-    case 0xFF28U:
-    case 0xFF29U:
-    case 0xFF2AU:
-    case 0xFF2BU:
-    case 0xFF2CU:
-    case 0xFF2DU:
-    case 0xFF2EU:
-    case 0xFF2FU:
-      log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
-      break;
-
-    /* TODO: Audio wave pattern RAM */
-    case 0xFF30U:
-    case 0xFF31U:
-    case 0xFF32U:
-    case 0xFF33U:
-    case 0xFF34U:
-    case 0xFF35U:
-    case 0xFF36U:
-    case 0xFF37U:
-    case 0xFF38U:
-    case 0xFF39U:
-    case 0xFF3AU:
-    case 0xFF3BU:
-    case 0xFF3CU:
-    case 0xFF3DU:
-    case 0xFF3EU:
-    case 0xFF3FU:
       break;
 
     /* LCD control (LCDC) */

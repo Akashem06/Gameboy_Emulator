@@ -26,6 +26,7 @@ std::string save_path_for(const std::string &rom_path) {
 
 DesktopApp::DesktopApp(Config *cfg) : config(cfg), ui() {
   ui.set_title(IDLE_TITLE);
+  ui.set_muted(cfg->mute);
 }
 
 DesktopApp::~DesktopApp() {
@@ -45,6 +46,7 @@ int DesktopApp::run(const std::string &rom_path) {
 
     u32 frame_cycles = gameboy ? gameboy->run_frame() : 0U;
     present_frame(frame_cycles);
+    play_audio();
 
     /* Poll events once per frame, polling per instruction is far too slow */
     ui.handleEvents(gameboy ? &gameboy->get_input() : nullptr);
@@ -76,6 +78,16 @@ void DesktopApp::unload() {
     gameboy->get_cartridge().write_save(save_path);
     gameboy.reset();
   }
+}
+
+void DesktopApp::play_audio() {
+  if (!gameboy) {
+    return;
+  }
+
+  APU &apu = gameboy->get_apu();
+  ui.queue_audio(apu.sample_data(), apu.sample_count());
+  apu.clear_samples();
 }
 
 void DesktopApp::present_frame(u32 frame_cycles) {

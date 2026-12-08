@@ -27,6 +27,7 @@ static Config gameboy_config = {
   true,   // print_serial
   false,  // headless
   false,  // exit_on_infinite_jr
+  false,  // mute
 };
 
 /* The first argument that isn't a flag is the ROM, so dragging a ROM onto the exe works */
@@ -43,6 +44,8 @@ static std::string parse_args(int argc, char **argv, Config &cfg) {
       cfg.trace = true;
     } else if (strcmp(argv[i], "--quiet") == 0) {
       cfg.disable_logs = true;
+    } else if (strcmp(argv[i], "--mute") == 0) {
+      cfg.mute = true;
     } else if (rom_path.empty() && strncmp(argv[i], "--", 2U) != 0) {
       rom_path = argv[i];
     }

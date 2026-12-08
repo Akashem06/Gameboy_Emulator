@@ -34,7 +34,7 @@ target_link_options(gameboy_web PRIVATE
 # Always runs, so edits to the page or roms/ land in site/ without a relink
 add_custom_target(web_site ALL
   COMMAND ${CMAKE_COMMAND} -E make_directory "${WEB_SITE_DIR}"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different index.html app.js debug.js nav.js style.css tokens.css "${WEB_SITE_DIR}"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different index.html app.js audio.js debug.js nav.js style.css tokens.css "${WEB_SITE_DIR}"
   COMMAND ${CMAKE_COMMAND} -E copy_directory roms "${WEB_SITE_DIR}/roms"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/web"
   COMMENT "Copying web page into site/"

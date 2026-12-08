@@ -28,6 +28,7 @@ struct Config {
   bool print_serial;        /**< Echo serial port bytes to stdout */
   bool headless;            /**< Run without a display */
   bool exit_on_infinite_jr; /**< Stop when the CPU spins on JR -2, how blargg tests end */
+  bool mute;                /**< Start with sound off */
 };
 
 /** @} */

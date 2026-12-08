@@ -11,10 +11,11 @@ through SDL2 and in the browser through WebAssembly.
 
 - Sharp LR35902 CPU, every opcode, passing the blargg `cpu_instrs` suite
 - Scanline PPU with background, window and sprite layers, STAT and VBlank interrupts
+- Sound, both square channels with sweep and envelope, wave and noise, mixed in stereo
 - Timer, joypad and serial port
 - MBC1, MBC3 and MBC5 cartridges with battery saves
 
-Not yet: audio, Game Boy Color, MBC2, the MBC3 real-time clock.
+Not yet: Game Boy Color, MBC2, the MBC3 real-time clock.
 
 ## Controls
 
@@ -24,6 +25,7 @@ Not yet: audio, Game Boy Color, MBC2, the MBC3 real-time clock.
 | A / B | Z / X |
 | Start / Select | Enter / Backspace |
 | Fast forward | Hold Tab |
+| Mute | M (or `--mute` on the desktop) |
 
 On the desktop, drag a `.gb` file onto the window or the exe. In the browser, drop it on the page.
 Gamepads and touch controls work in the browser.
@@ -55,7 +57,7 @@ cmake -B build-win -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake && cmak
 
 ## Layout
 
-The emulator core (`cpu/`, `video/`, `mem/`, `cartridge/`, `peripheral/`, `lib/`, `utils/`) builds as a
+The emulator core (`cpu/`, `video/`, `audio/`, `mem/`, `cartridge/`, `peripheral/`, `lib/`, `utils/`) builds as a
 platform-free library. `desktop/` is the SDL2 frontend and `web/` is the browser frontend.
 
 ## References

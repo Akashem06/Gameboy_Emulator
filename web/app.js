@@ -1,12 +1,13 @@
 /************************************************************************************************
  * @file   app.js
  *
- * @brief  Run the WASM core at 59.7 fps, draw to a canvas, map input and keep saves
+ * @brief  Run the WASM core at 59.7 fps, draw to a canvas, play its sound, map input and keep saves
  *
  * @date   2026-12-07
  * @author Aryan Kashem
  ************************************************************************************************/
 
+import { initAudio, isSoundEnabled, playAudio, setSoundEnabled } from './audio.js';
 import { initDebug, refreshDebug } from './debug.js';
 import createGameboy from './gameboy.js';
 
@@ -210,6 +211,7 @@ function tick(now) {
     if (ran > 0) {
       trackEmuCost((performance.now() - start) / ran);
       draw();
+      playAudio(state.gb, state.speed === 1);
     }
     countFps(now, ran);
   }
@@ -244,8 +246,17 @@ function onKey(event, pressed) {
     event.preventDefault();
     return;
   }
+  if (event.target instanceof Element && event.target.closest('input')) {
+    return;
+  }
+  if (event.code === 'KeyM') {
+    if (pressed && !event.repeat) {
+      setSound(!isSoundEnabled());
+    }
+    return;
+  }
   const id = KEYMAP[event.code];
-  if (id === undefined || (event.target instanceof Element && event.target.closest('input'))) {
+  if (id === undefined) {
     return;
   }
   event.preventDefault();
@@ -312,6 +323,12 @@ function setPaused(paused) {
   $('pause-toggle').setAttribute('aria-pressed', String(paused));
 }
 
+function setSound(enabled) {
+  setSoundEnabled(enabled);
+  localStorage.setItem('sound', enabled ? '1' : '0');
+  $('mute-toggle').setAttribute('aria-pressed', String(!enabled));
+}
+
 function setPalette(index) {
   state.palette = index;
   localStorage.setItem('palette', String(index));
@@ -367,6 +384,7 @@ function bindControls() {
   $('save-export').addEventListener('click', exportSave);
   $('pause-toggle').addEventListener('click', () => setPaused(!state.paused));
   $('palette-toggle').addEventListener('click', () => setPalette(state.palette === 0 ? 1 : 0));
+  $('mute-toggle').addEventListener('click', () => setSound(!isSoundEnabled()));
   $('fast-toggle').addEventListener('click', (e) => {
     state.fastToggled = !state.fastToggled;
     e.currentTarget.setAttribute('aria-pressed', String(state.fastToggled));
@@ -394,6 +412,8 @@ async function main() {
   bindDropZone();
   bindControls();
   bindLifecycle();
+  initAudio(localStorage.getItem('sound') !== '0');
+  $('mute-toggle').setAttribute('aria-pressed', String(!isSoundEnabled()));
   initDebug(state.gb);
 
   await loadDemo();

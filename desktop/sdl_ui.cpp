@@ -10,6 +10,8 @@
 /* Standard library Headers */
 #include <SDL.h>
 
+#include <vector>
+
 /* Inter-component Headers */
 #include "gameboy.hpp"
 #include "log.hpp"
@@ -29,7 +31,8 @@ static const uint32_t gameboy_palette[4] = {
 };
 
 SDLUI::SDLUI() {
-  SDL_Init(SDL_INIT_VIDEO);
+  SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
+  open_audio();
 
   SDL_CreateWindowAndRenderer(SCREEN_WIDTH, SCREEN_HEIGHT, 0, &sdlWindow, &sdlRenderer);
   SDL_SetWindowTitle(sdlWindow, "Gameboy");
@@ -43,6 +46,9 @@ SDLUI::SDLUI() {
 }
 
 SDLUI::~SDLUI() {
+  if (audio_device != 0U) {
+    SDL_CloseAudioDevice(audio_device);
+  }
   SDL_DestroyTexture(sdlTexture);
   SDL_DestroyRenderer(sdlRenderer);
   SDL_DestroyWindow(sdlWindow);
@@ -80,9 +86,54 @@ static bool s_map_key(int keycode, Button &button) {
   }
 }
 
+void SDLUI::open_audio() {
+  SDL_AudioSpec want = {};
+  want.freq = static_cast<int>(APU::SAMPLE_RATE);
+  want.format = AUDIO_F32SYS;
+  want.channels = 2U;
+  want.samples = 1024U;
+
+  /* SDL converts if the device wants another format, a machine with no sound card just stays silent */
+  audio_device = SDL_OpenAudioDevice(nullptr, 0, &want, nullptr, 0);
+  if (audio_device == 0U) {
+    log_warn("No audio device: %s\n", SDL_GetError());
+    return;
+  }
+  SDL_PauseAudioDevice(audio_device, 0);
+}
+
+void SDLUI::set_muted(bool mute) {
+  muted = mute;
+  if (muted && audio_device != 0U) {
+    SDL_ClearQueuedAudio(audio_device);
+  }
+}
+
+void SDLUI::queue_audio(const float *samples, u32 frames) {
+  const u32 frame_bytes = 2U * sizeof(float);
+  if (audio_device == 0U || muted || fast_forward || frames == 0U) {
+    return;
+  }
+
+  u32 queued = SDL_GetQueuedAudioSize(audio_device) / frame_bytes;
+  if (queued == 0U) {
+    static const std::vector<float> lead(AUDIO_LEAD_FRAMES * 2U, 0.0F);
+    SDL_QueueAudio(audio_device, lead.data(), AUDIO_LEAD_FRAMES * frame_bytes);
+  } else if (queued > AUDIO_MAX_FRAMES) {
+    return;
+  }
+  SDL_QueueAudio(audio_device, samples, frames * frame_bytes);
+}
+
 void SDLUI::handle_key(Input *input, int keycode, bool pressed) {
   if (keycode == SDLK_TAB) {
     fast_forward = pressed;
+    return;
+  }
+  if (keycode == SDLK_m) {
+    if (pressed) {
+      set_muted(!muted);
+    }
     return;
   }
 

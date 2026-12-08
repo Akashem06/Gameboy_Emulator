@@ -8,7 +8,8 @@
  *
  * @details JS copies a ROM into WASM memory (_malloc) and calls gb_load_rom, then once per display
  *          frame calls gb_run_frame and reads 160x144 RGBA pixels from gb_pixels. Battery RAM is
- *          read and written in place through gb_save_data / gb_save_size.
+ *          read and written in place through gb_save_data / gb_save_size. Sound is copied out with
+ *          gb_audio_samples / gb_audio_count, then dropped with gb_audio_clear.
  ************************************************************************************************/
 
 /* Standard library Headers */
@@ -41,6 +42,7 @@ Config config = {
   false,  // print_serial
   false,  // headless
   false,  // exit_on_infinite_jr
+  false,  // mute, the page plays sound itself
 };
 
 /** @brief  Slots in the gb_debug_state() array, app.js mirrors this order */
@@ -172,6 +174,29 @@ EMSCRIPTEN_KEEPALIVE const u8 *gb_pixels() {
     s_fill_rgba(gameboy->get_framebuffer());
   }
   return rgba;
+}
+
+/**
+ * @brief   Get the sound produced since the last gb_audio_clear()
+ * @return  Interleaved left, right floats at 48kHz in WASM memory, nullptr when no ROM is loaded
+ */
+EMSCRIPTEN_KEEPALIVE const float *gb_audio_samples() {
+  return gameboy ? gameboy->get_apu().sample_data() : nullptr;
+}
+
+/**
+ * @brief   Count the buffered sound
+ * @return  Stereo frames at gb_audio_samples(), two floats each
+ */
+EMSCRIPTEN_KEEPALIVE u32 gb_audio_count() {
+  return gameboy ? gameboy->get_apu().sample_count() : 0U;
+}
+
+/** @brief  Drop the buffered sound once JS has copied it */
+EMSCRIPTEN_KEEPALIVE void gb_audio_clear() {
+  if (gameboy) {
+    gameboy->get_apu().clear_samples();
+  }
 }
 
 /**

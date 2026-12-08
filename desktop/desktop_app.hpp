@@ -58,6 +58,7 @@ class DesktopApp {
   bool load(const std::string &rom_path);
   void unload();
   void present_frame(u32 frame_cycles);
+  void play_audio();
 
   Config *config;                   /**< Runtime options */
   SDLUI ui;                         /**< Window and input */
