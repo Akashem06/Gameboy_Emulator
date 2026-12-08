@@ -87,9 +87,15 @@ if(ZLIB_FOUND)
 endif()
 
 ############################### Custom targets ###############################
+# Only the project's own sources, by absolute path, so it is safe from any build directory
+set(FORMAT_GLOBS "")
+foreach(DIR ${CORE_DIRS} desktop tools web)
+  list(APPEND FORMAT_GLOBS "${PROJECT_SOURCE_DIR}/${DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/${DIR}/*.hpp")
+endforeach()
+file(GLOB FORMAT_SOURCES CONFIGURE_DEPENDS ${FORMAT_GLOBS})
+
 add_custom_target(format
-    COMMAND find .. -type f -name "*.cpp" -exec clang-format -i -style=file {} +
-    COMMAND find .. -type f -name "*.hpp" -exec clang-format -i -style=file {} +
+    COMMAND clang-format -i -style=file ${FORMAT_SOURCES}
     COMMENT "Formatting source files..."
 )
 
