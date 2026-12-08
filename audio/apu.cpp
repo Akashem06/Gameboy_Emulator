@@ -116,9 +116,7 @@ void APU::set_power(bool power_on) {
 
 /* ---------------- Timing ---------------- */
 
-void APU::tick(u32 cycles) {
-  u32 clocks = cycles * 4U;
-
+void APU::tick(u32 clocks) {
   if (powered) {
     square1.tick(clocks);
     square2.tick(clocks);

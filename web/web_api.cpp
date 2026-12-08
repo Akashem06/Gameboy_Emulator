@@ -85,6 +85,7 @@ enum DebugSlot : u32 {
 std::unique_ptr<Gameboy> gameboy; /**< Loaded console, null until a ROM loads */
 u8 rgba[PIXEL_COUNT * 4U];        /**< Last frame as RGBA, read by JS */
 u32 palette = 0U;                 /**< Index into PALETTES */
+std::vector<u8> save_buffer;      /**< .sav bytes passed to and from the page */
 u16 debug_state[DBG_SLOT_COUNT];  /**< Snapshot filled by gb_debug_state */
 u32 last_cycles = 0U;             /**< M-cycles from the last frame */
 
@@ -124,11 +125,20 @@ void s_fill_debug(Gameboy &gb) {
   debug_state[DBG_CYCLES] = last_cycles > 0xFFFFU ? 0xFFFFU : last_cycles;
 }
 
-/* Map shades through the active palette into rgba */
+/* Map shades through the active palette into rgba, CGB colours pass straight through */
 void s_fill_rgba(Framebuffer &fb) {
   u8 *dst = rgba;
   for (u32 y = 0U; y < Framebuffer::HEIGHT; y++) {
     for (u32 x = 0U; x < Framebuffer::WIDTH; x++) {
+      if (fb.is_color()) {
+        u32 rgb = Framebuffer::rgb555_to_rgb(fb.get_pixel(x, y));
+        *dst++ = rgb >> 16U;
+        *dst++ = rgb >> 8U;
+        *dst++ = rgb;
+        *dst++ = 0xFFU;
+        continue;
+      }
+
       const u8 *shade = PALETTES[palette][fb.get_pixel(x, y) & 0x03U];
       for (u32 c = 0U; c < 4U; c++) {
         *dst++ = shade[c];
@@ -228,22 +238,38 @@ EMSCRIPTEN_KEEPALIVE void gb_set_button(u32 button, int pressed) {
 }
 
 /**
- * @brief   Get the battery RAM size
+ * @brief   Snapshot the .sav bytes (battery RAM, plus the clock footer on MBC3 timer carts)
+ * @details Call before gb_save_data(), which points at this snapshot
  * @return  Size in bytes, 0 when the cartridge has nothing worth saving
  */
 EMSCRIPTEN_KEEPALIVE u32 gb_save_size() {
-  if (!gameboy || !gameboy->get_cartridge().has_battery()) {
-    return 0U;
-  }
-  return gameboy->get_cartridge().get_ram().size();
+  save_buffer = gameboy ? gameboy->get_cartridge().export_save() : std::vector<u8>();
+  return save_buffer.size();
 }
 
 /**
- * @brief   Get the battery RAM, read to save and written to restore
- * @return  Pointer to gb_save_size() bytes in WASM memory, nullptr without a battery
+ * @brief   Get the snapshot gb_save_size() took
+ * @return  Pointer to gb_save_size() bytes in WASM memory, nullptr when empty
  */
 EMSCRIPTEN_KEEPALIVE u8 *gb_save_data() {
-  return gb_save_size() > 0U ? gameboy->get_cartridge().get_ram().data() : nullptr;
+  return save_buffer.empty() ? nullptr : save_buffer.data();
+}
+
+/**
+ * @brief   Make room for a .sav the page is about to restore
+ * @param   size Bytes the page will copy in
+ * @return  Pointer to size bytes in WASM memory, fill it then call gb_load_save()
+ */
+EMSCRIPTEN_KEEPALIVE u8 *gb_save_buffer(u32 size) {
+  save_buffer.assign(size, 0U);
+  return save_buffer.data();
+}
+
+/** @brief  Restore battery RAM and the clock from the bytes copied into gb_save_buffer() */
+EMSCRIPTEN_KEEPALIVE void gb_load_save() {
+  if (gameboy && gameboy->get_cartridge().has_battery()) {
+    gameboy->get_cartridge().import_save(save_buffer.data(), save_buffer.size());
+  }
 }
 
 /**

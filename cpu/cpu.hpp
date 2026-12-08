@@ -73,6 +73,8 @@ class CPU {
   bool ime_scheduled = false;      /**< Set by EI, IME turns on after the next instruction */
   bool halted = false;             /**< Set by HALT, cleared by any pending interrupt */
   bool branch_taken = false;       /**< Last conditional instruction branched, picks the cycle table */
+  bool double_speed = false;       /**< CGB double speed mode, the CPU and timers run at 2x */
+  bool speed_switch_armed = false; /**< KEY1 bit 0, the next STOP switches speed */
 
   RegisterPair af; /**< Accumulator and flags */
   RegisterPair bc; /**< B high, C low */
@@ -88,8 +90,21 @@ class CPU {
 
   /**
    * @brief   Load the register values the boot ROM leaves behind
+   * @param   cgb True for the CGB boot ROM's values, games check A == 0x11 to find colour hardware
    */
-  void init();
+  void init(bool cgb);
+
+  /** @brief  Read KEY1 (0xFF4D), bit 7 current speed, bit 0 switch armed */
+  u8 read_key1() const;
+
+  /**
+   * @brief   Write KEY1 (0xFF4D)
+   * @param   value Bit 0 arms a speed switch on the next STOP
+   */
+  void write_key1(u8 value);
+
+  /** @brief  Run STOP, which switches speed when KEY1 armed it */
+  void stop();
 
   /**
    * @brief   Run one instruction, interrupt dispatch or halted cycle

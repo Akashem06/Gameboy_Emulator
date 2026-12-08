@@ -15,7 +15,7 @@
 /* Intra-component Headers */
 #include "desktop_app.hpp"
 
-static const char *IDLE_TITLE = "Gameboy - drop a .gb file here";
+static const char *IDLE_TITLE = "Gameboy - drop a .gb or .gbc file here";
 static constexpr u32 AUTOSAVE_FRAMES = 180U; /**< About 3 seconds, same as the web build */
 
 std::string save_path_for(const std::string &rom_path) {

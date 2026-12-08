@@ -18,6 +18,7 @@
 #include "mem.h"
 
 /* Intra-component Headers */
+#include "rtc.hpp"
 
 /**
  * @defgroup Cartridge
@@ -83,7 +84,7 @@ enum class CartridgeType {
 enum class Mapper {
   NONE, /**< No banking, 32 KB ROM */
   MBC1, /**< MBC1 */
-  MBC3, /**< MBC3, RTC stubbed */
+  MBC3, /**< MBC3, with the real time clock on timer carts */
   MBC5, /**< MBC5 */
 };
 
@@ -126,7 +127,7 @@ enum class RAMSize {
  * @class   Cartridge
  * @brief   ROM, external RAM and the memory bank controller in front of them
  * @details Parses the header on load, then maps 0x0000 - 0x7FFF and 0xA000 - 0xBFFF through MBC1, MBC3 or
- *          MBC5 banking. Battery RAM can be saved to and loaded from a .sav file
+ *          MBC5 banking. Battery RAM, plus the MBC3 clock on timer carts, is saved to and loaded from a .sav file
  */
 class Cartridge {
  private:
@@ -145,15 +146,13 @@ class Cartridge {
   bool supports_cgb; /**< CGB flag set */
   bool supports_sgb; /**< SGB flag set */
 
-  static constexpr u8 RTC_REGISTER_COUNT = 5U; /**< MBC3 RTC registers 0x08 - 0x0C */
-
-  Mapper mapper;                             /**< Banking controller */
-  u16 rom_bank;                              /**< Selected bank for 0x4000 - 0x7FFF */
-  u8 ram_bank;                               /**< Selected RAM bank or RTC register */
-  u8 mbc1_bank2;                             /**< MBC1 2-bit upper bank register */
-  bool mbc1_mode;                            /**< MBC1 banking mode select */
-  bool ram_enabled;                          /**< RAM enable (0x0A written to 0x0000 - 0x1FFF) */
-  u8 rtc_registers[RTC_REGISTER_COUNT] = {}; /**< MBC3 RTC values, stored but never ticked */
+  Mapper mapper;    /**< Banking controller */
+  u16 rom_bank;     /**< Selected bank for 0x4000 - 0x7FFF */
+  u8 ram_bank;      /**< Selected RAM bank or RTC register */
+  u8 mbc1_bank2;    /**< MBC1 2-bit upper bank register */
+  bool mbc1_mode;   /**< MBC1 banking mode select */
+  bool ram_enabled; /**< RAM enable (0x0A written to 0x0000 - 0x1FFF) */
+  Rtc rtc;          /**< MBC3 clock, only used on timer carts */
 
   u32 getRAMByteSize() const;
 
@@ -232,6 +231,39 @@ class Cartridge {
    * @return  True for battery backed cartridge types
    */
   bool has_battery() const;
+
+  /**
+   * @brief   Check whether the cartridge has the MBC3 real time clock
+   * @return  True for MBC3 timer cartridge types
+   */
+  bool has_rtc() const;
+
+  /**
+   * @brief   Check whether the header asks for Game Boy Color mode
+   * @return  True when the CGB flag is 0x80 (works on both) or 0xC0 (color only)
+   */
+  bool is_cgb() const {
+    return supports_cgb;
+  }
+
+  /**
+   * @brief   Advance the real time clock, no-op without one
+   * @param   clocks Base clock T-cycles elapsed
+   */
+  void tick(u32 clocks);
+
+  /**
+   * @brief   Build the bytes a .sav holds, battery RAM then the clock footer on timer carts
+   * @return  Save bytes, empty without a battery
+   */
+  std::vector<u8> export_save();
+
+  /**
+   * @brief   Restore battery RAM and the clock from .sav bytes, a save without the clock footer is fine
+   * @param   data Save bytes
+   * @param   size Byte count
+   */
+  void import_save(const u8 *data, std::size_t size);
 
   /**
    * @brief   Get the banking controller family

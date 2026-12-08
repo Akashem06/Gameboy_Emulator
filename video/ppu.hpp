@@ -16,6 +16,7 @@
 #include "memory_controller.hpp"
 
 /* Intra-component Headers */
+#include "color_palette.hpp"
 #include "framebuffer.hpp"
 #include "lcd_controller.hpp"
 #include "sprite_renderer.hpp"
@@ -33,7 +34,8 @@ class Gameboy;
  * @class   PPU
  * @brief   PPU mode state machine (OAM search, pixel transfer, HBlank, VBlank)
  * @details Scanline based, each line is drawn in one go at the end of mode 3, so mid-line register
- *          changes don't show. Timings are in T-cycles, see https://gbdev.io/pandocs/Rendering.html
+ *          changes don't show. Timings are in T-cycles, see https://gbdev.io/pandocs/Rendering.html.
+ *          In CGB mode the renderers use the colour palettes and the VRAM bank 1 tile attributes
  */
 class PPU {
  private:
@@ -72,11 +74,14 @@ class PPU {
   u16 mode_clock;    /**< T-cycles spent in the current mode */
   bool display_off;  /**< LCD was turned off and the reset already ran */
   bool frame_ready;  /**< A frame finished since take_frame_ready() last ran */
+  bool color_mode;   /**< CGB rendering */
 
   LCDController lcd;              /**< LCDC, STAT, LY, LYC */
   TileRenderer tile_renderer;     /**< Background and window */
   SpriteRenderer sprite_renderer; /**< Sprites */
-  Framebuffer framebuffer;        /**< Output shades */
+  Framebuffer framebuffer;        /**< Output shades or colours */
+  ColorPalette bg_palette;        /**< CGB background palettes, BCPS / BCPD */
+  ColorPalette obj_palette;       /**< CGB object palettes, OCPS / OCPD */
 
  public:
   /** @brief  Construct a PPU in mode 2 with its sub-components bound to it */
@@ -84,9 +89,30 @@ class PPU {
 
   /**
    * @brief   Advance the PPU
-   * @param   cycles M-cycles elapsed, run as 4x T-cycles
+   * @param   clocks T-cycles elapsed at normal speed
    */
-  void tick(int cycles);
+  void tick(u32 clocks);
+
+  /**
+   * @brief   Switch between DMG shades and CGB colours, called on ROM load
+   * @param   color True for CGB rendering
+   */
+  void set_color_mode(bool color);
+
+  /** @brief  True when rendering in CGB colour */
+  bool is_color() const {
+    return color_mode;
+  }
+
+  /** @brief  Get the CGB background palettes */
+  ColorPalette &get_bg_palette() {
+    return bg_palette;
+  }
+
+  /** @brief  Get the CGB object palettes */
+  ColorPalette &get_obj_palette() {
+    return obj_palette;
+  }
 
   /** @brief  Advance the PPU by one T-cycle */
   void step();

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gameboy Emulator | Aryan Kashem</title>
-  <meta name="description" content="A Game Boy (DMG) emulator written from scratch in C++17 and compiled to WebAssembly. Play in the browser.">
+  <meta name="description" content="A Game Boy and Game Boy Color emulator written from scratch in C++17 and compiled to WebAssembly. Play in the browser.">
   <meta name="theme-color" id="meta-theme-color" content="#f7f2e9">
   <script>
     /* Theme before CSS loads, saved choice else the OS setting */
@@ -59,7 +59,7 @@
   <header class="page-header">
     <p class="eyebrow">Project / Emulation</p>
     <h1>Gameboy Emulator</h1>
-    <p class="lede">The original Game Boy, rebuilt from scratch in C++17 and compiled to WebAssembly. Same core as the desktop build, running in your browser.</p>
+    <p class="lede">The Game Boy and Game Boy Color, rebuilt from scratch in C++17 and compiled to WebAssembly. Same core as the desktop build, running in your browser.</p>
     <p class="header-links"><a href="https://github.com/Akashem06/Gameboy_Emulator">Source on GitHub</a></p>
   </header>
 
@@ -68,7 +68,7 @@
       <div class="screen-frame">
         <canvas id="screen" width="160" height="144" aria-label="Game Boy screen"></canvas>
         <div class="screen-empty" id="screen-empty">
-          <p>Drop a <code>.gb</code> file here</p>
+          <p>Drop a <code>.gb</code> or <code>.gbc</code> file here</p>
           <label class="button" for="rom-input">Choose ROM</label>
         </div>
       </div>
@@ -224,7 +224,7 @@
       </article>
     </div>
 
-    <p class="note fine">No commercial ROMs are hosted here, load a cartridge you own. Audio and Game Boy Color are not emulated yet.</p>
+    <p class="note fine">No commercial ROMs are hosted here, load a cartridge you own.</p>
     <p class="note fine" id="demo-credit" hidden>Demo game: <a href="https://github.com/pinobatch/libbet">Libbet and the Magic Floor</a> by Damian Yerrick, zlib License, unmodified.</p>
   </section>
 </body>

@@ -23,11 +23,12 @@ static SDL_Window *sdlWindow;
 static SDL_Renderer *sdlRenderer;
 static SDL_Texture *sdlTexture;
 
-static const uint32_t gameboy_palette[4] = {
-  0xFFFFFFFF,  // White
-  0xAAAAAAFF,  // Light Gray
-  0x555555FF,  // Dark Gray
-  0x000000FF   // Black
+/* 0xRRGGBB per DMG shade, CGB games bring their own colours */
+static const u32 gameboy_palette[4] = {
+  0xFFFFFFU,  // White
+  0xAAAAAAU,  // Light Gray
+  0x555555U,  // Dark Gray
+  0x000000U   // Black
 };
 
 SDLUI::SDLUI() {
@@ -200,8 +201,7 @@ void SDLUI::renderFrame(Framebuffer &fb) {
 
   for (u32 y = 0; y < Framebuffer::HEIGHT; ++y) {
     for (u32 x = 0; x < Framebuffer::WIDTH; ++x) {
-      uint8_t color_index = fb.get_pixel(x, y);
-      dst[y * (pitch / 4) + x] = gameboy_palette[color_index];
+      dst[y * (pitch / 4) + x] = (fb.to_rgb(x, y, gameboy_palette) << 8U) | 0xFFU;
     }
   }
 

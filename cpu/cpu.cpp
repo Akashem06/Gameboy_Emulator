@@ -247,12 +247,19 @@ u16 CPU::stack_pop_16() {
 
 CPU::CPU() : opcode_handler(), af(a, f), bc(b, c), de(d, e), hl(h, l) {}
 
-void CPU::init() {
-  /* Register values left by the DMG boot ROM, see pandocs Power Up Sequence */
-  af.set(0x01B0);
-  bc.set(0x0013);
-  de.set(0x00D8);
-  hl.set(0x014D);
+void CPU::init(bool cgb) {
+  /* Register values left by the DMG or CGB boot ROM, see pandocs Power Up Sequence */
+  if (cgb) {
+    af.set(0x1180);
+    bc.set(0x0000);
+    de.set(0xFF56);
+    hl.set(0x000D);
+  } else {
+    af.set(0x01B0);
+    bc.set(0x0013);
+    de.set(0x00D8);
+    hl.set(0x014D);
+  }
   sp.set(HIGH_RAM_START_ADDRESS);
   pc.set(PROGRAM_COUNTER_START_VALUE);
 
@@ -260,6 +267,8 @@ void CPU::init() {
   ime_scheduled = false;
   halted = false;
   branch_taken = false;
+  double_speed = false;
+  speed_switch_armed = false;
   cycles = 0U;
 
   interrupt_flag.set(0xE1U);
@@ -289,6 +298,26 @@ u32 CPU::step() {
   apply_scheduled_ime(ime_was_scheduled);
 
   return instruction_cycles;
+}
+
+u8 CPU::read_key1() const {
+  return (double_speed ? 0x80U : 0U) | (speed_switch_armed ? 0x01U : 0U) | 0x7EU;
+}
+
+void CPU::write_key1(u8 value) {
+  speed_switch_armed = value & 0x01U;
+}
+
+void CPU::stop() {
+  /* STOP is two bytes long, the second is skipped */
+  pc.set(pc.get() + 1U);
+  if (!speed_switch_armed) {
+    return;
+  }
+
+  double_speed = !double_speed;
+  speed_switch_armed = false;
+  gameboy->get_timer().reset_divider();
 }
 
 void CPU::set_gameboy(Gameboy *gb) {

@@ -27,13 +27,18 @@ PPU::PPU() : lcd(), tile_renderer(), sprite_renderer(), framebuffer() {
   mode_clock = 0U;
   display_off = false;
   frame_ready = false;
+  color_mode = false;
 }
 
-void PPU::tick(int cycles) {
-  int ppu_cycles = cycles * 4;  // M-cycles to T-cycles
-  for (int i = 0; i < ppu_cycles; i++) {
+void PPU::tick(u32 clocks) {
+  for (u32 i = 0U; i < clocks; i++) {
     step();
   }
+}
+
+void PPU::set_color_mode(bool color) {
+  color_mode = color;
+  framebuffer.set_color_mode(color);
 }
 
 void PPU::step() {
@@ -144,6 +149,10 @@ void PPU::set_mode(Mode mode) {
 
   lcd.stat.set(stat_val);
   request_mode_interrupt(mode);
+
+  if (mode == Mode::HBLANK && color_mode) {
+    gameboy->get_memory_controller().hblank_dma();
+  }
 }
 
 void PPU::request_mode_interrupt(Mode mode) {

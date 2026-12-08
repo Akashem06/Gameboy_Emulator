@@ -71,7 +71,7 @@ class Gameboy {
   /**
    * @brief   Emulate until the PPU finishes a frame
    * @details Stops at VBlank, or after one frame's worth of cycles while the LCD is off
-   * @return  M-cycles executed
+   * @return  M-cycles executed at normal speed (T-cycles / 4, so double speed counts the same)
    */
   u32 run_frame();
 
@@ -93,6 +93,11 @@ class Gameboy {
   bool isRunning() const;
   /** @brief  M-cycles run since the ROM was loaded */
   u64 getTicks() const;
+
+  /** @brief  True when the cartridge runs in Game Boy Color mode, set on load */
+  bool is_cgb() const {
+    return cgb_mode;
+  }
 
   /** @brief  Get the CPU */
   CPU &get_cpu() {
@@ -146,6 +151,7 @@ class Gameboy {
 
  private:
   u32 step();
+  u32 base_clocks(u32 cycles) const;
   bool is_infinite_jr(u16 pc_before);
   void apply_log_level();
   void boot();
@@ -161,9 +167,10 @@ class Gameboy {
 
   Config *config = nullptr; /**< Runtime options, owned by the frontend */
 
-  bool paused;  /**< Set by pause() */
-  bool running; /**< ROM loaded and not aborted */
-  u64 ticks;    /**< M-cycles since load */
+  bool paused;           /**< Set by pause() */
+  bool running;          /**< ROM loaded and not aborted */
+  bool cgb_mode = false; /**< Running a CGB cartridge with colour hardware */
+  u64 ticks;             /**< M-cycles since load */
 };
 
 /** @} */

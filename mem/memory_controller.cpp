@@ -17,11 +17,17 @@
 #include "boot_rom.h"
 #include "memory_controller.hpp"
 
-MemoryController::MemoryController() {
-  work_ram = std::vector<u8>(0x2000U);
+MemoryController::MemoryController() : vram_dma(*this) {
+  work_ram = std::vector<u8>(0x8000U);
   oam_ram = std::vector<u8>(0x00A0U);
   high_ram = std::vector<u8>(0x80U);
-  vram = std::vector<u8>(0x2000U);
+  vram = std::vector<u8>(0x4000U);
+}
+
+u32 MemoryController::wram_offset(Address address) const {
+  /* 0xC000 and its 0xE000 echo share the low 13 bits, the upper 4 KB is the switchable bank */
+  u32 offset = address & 0x1FFFU;
+  return offset < 0x1000U ? offset : (wram_bank * 0x1000U) + (offset - 0x1000U);
 }
 
 u8 MemoryController::read(const Address address) {
@@ -37,7 +43,7 @@ u8 MemoryController::read(const Address address) {
   }
   /* VRAM */
   else if (MEMORY_IN_RANGE(address, 0x8000U, 0x9FFFU)) {
-    value = vram.at(address - 0x8000U);
+    value = read_vram(vram_bank, address);
   }
 
   /* Cartridge RAM */
@@ -47,12 +53,12 @@ u8 MemoryController::read(const Address address) {
 
   /* WRAM */
   else if (MEMORY_IN_RANGE(address, 0xC000U, 0xDFFFU)) {
-    value = work_ram.at(address - 0xC000U);
+    value = work_ram.at(wram_offset(address));
   }
 
   /* Echo RAM */
   else if (MEMORY_IN_RANGE(address, 0xE000U, 0xFDFFU)) {
-    value = work_ram.at(address - 0xE000U);
+    value = work_ram.at(wram_offset(address));
   }
 
   /* OAM */
@@ -88,6 +94,9 @@ u8 MemoryController::read(const Address address) {
 
 u8 MemoryController::read_io(const Address address) {
   u8 value = 0x00U;
+  if (gameboy->is_cgb() && read_cgb_io(address, value)) {
+    return value;
+  }
 
   if (MEMORY_IN_RANGE(address, APU_FIRST_REGISTER, APU_LAST_REGISTER)) {
     return gameboy->get_apu().read(address);
@@ -205,10 +214,6 @@ u8 MemoryController::read_io(const Address address) {
       break;
 
     case 0xFF4DU:
-      log_warn("Unimplemented warning, attempted to read from 'Prepare Speed Switch' register\r\n");
-      value = 0U;
-      break;
-
     case 0xFF4EU:
     case 0xFF4FU:
       log_warn("Unimplemented warning, attempting to read from unused IO address 0x%x\r\n", address);
@@ -219,28 +224,17 @@ u8 MemoryController::read_io(const Address address) {
       value = disable_boot_rom_switch.get();
       break;
 
+    /* CGB only registers read 0xFF on DMG, read_cgb_io handles them in CGB mode */
     case 0xFF51U:
-      log_warn("Unimplemented warning, attempted to read from VRAM DMA Source (hi)\r\n");
-      value = 0xFFU;
-      break;
-
     case 0xFF52U:
-      log_warn("Unimplemented warning, attempted to read from VRAM DMA Source (lo)\r\n");
-      value = 0xFFU;
-      break;
-
     case 0xFF53U:
-      log_warn("Unimplemented warning, attempted to read from VRAM DMA Destination (hi)\r\n");
-      value = 0xFFU;
-      break;
-
     case 0xFF54U:
-      log_warn("Unimplemented warning, attempted to read from VRAM DMA Destination (lo)\r\n");
-      value = 0xFFU;
-      break;
-
     case 0xFF55U:
-      log_warn("Unimplemented warning, attempted to read from VRAM DMA Length/Mode/Start\r\n");
+    case 0xFF68U:
+    case 0xFF69U:
+    case 0xFF6AU:
+    case 0xFF6BU:
+    case 0xFF70U:
       value = 0xFFU;
       break;
 
@@ -270,30 +264,6 @@ u8 MemoryController::read_io(const Address address) {
       value = 0xFFU;
       break;
 
-    /* TODO: Background color palette spec/index */
-    case 0xFF68U:
-      log_warn("Unimplemented warning, attempted to read from CGB background color palette spec/index\r\n");
-      value = 0xFFU;
-      break;
-
-    /* TODO: Background color palette data */
-    case 0xFF69U:
-      log_warn("Unimplemented warning, attempted to read from CGB background color data\r\n");
-      value = 0xFFU;
-      break;
-
-    /* TODO: OBJ color palette spec/index */
-    case 0xFF6AU:
-      log_warn("Unimplemented warning, attempted to read from CGB OBJ color palette spec/index\r\n");
-      value = 0xFFU;
-      break;
-
-    /* TODO: OBJ color palette data */
-    case 0xFF6BU:
-      log_warn("Unimplemented warning, attempted to read from CGB OBJ color palette data\r\n");
-      value = 0xFFU;
-      break;
-
     /* TODO: Object priority mode */
     case 0xFF6CU:
       log_warn("Unimplemented warning, attempted to read from CGB object priority mode\r\n");
@@ -304,12 +274,6 @@ u8 MemoryController::read_io(const Address address) {
     case 0xFF6EU:
     case 0xFF6FU:
       log_warn("Unimplemented warning, attempting to read from unused IO address 0x%x\r\n", address);
-      value = 0xFFU;
-      break;
-
-    /* TODO: CGB WRAM bank */
-    case 0xFF70U:
-      log_warn("Unimplemented warning, attempted to read from CGB WRAM bank\r\n");
       value = 0xFFU;
       break;
 
@@ -350,7 +314,7 @@ void MemoryController::write(const Address address, u8 byte) {
 
   /* VRAM */
   else if (MEMORY_IN_RANGE(address, 0x8000U, 0x9FFFU)) {
-    vram.at(address - 0x8000U) = byte;
+    vram.at((vram_bank * 0x2000U) + (address - 0x8000U)) = byte;
   }
 
   /* Cartridge RAM */
@@ -360,7 +324,7 @@ void MemoryController::write(const Address address, u8 byte) {
 
   /* WRAM */
   else if (MEMORY_IN_RANGE(address, 0xC000U, 0xDFFFU)) {
-    work_ram.at(address - 0xC000U) = byte;
+    work_ram.at(wram_offset(address)) = byte;
   }
 
   /* Echo RAM */
@@ -397,6 +361,9 @@ void MemoryController::write(const Address address, u8 byte) {
 }
 
 void MemoryController::write_io(const Address address, u8 byte) {
+  if (gameboy->is_cgb() && write_cgb_io(address, byte)) {
+    return;
+  }
   if (MEMORY_IN_RANGE(address, APU_FIRST_REGISTER, APU_LAST_REGISTER)) {
     gameboy->get_apu().write(address, byte);
     return;
@@ -513,9 +480,6 @@ void MemoryController::write_io(const Address address, u8 byte) {
       break;
 
     case 0xFF4DU:
-      log_warn("Unimplemented warning, attempted to write to 'Prepare Speed Switch' register\r\n");
-      break;
-
     case 0xFF4EU:
     case 0xFF4FU:
       log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
@@ -527,24 +491,17 @@ void MemoryController::write_io(const Address address, u8 byte) {
       log_debug("Boot rom was disabled\r\n");
       break;
 
+    /* CGB only registers are ignored on DMG, write_cgb_io handles them in CGB mode */
     case 0xFF51U:
-      log_warn("Unimplemented warning, attempted to write to VRAM DMA Source (hi)\r\n");
-      break;
-
     case 0xFF52U:
-      log_warn("Unimplemented warning, attempted to write to VRAM DMA Source (lo)\r\n");
-      break;
-
     case 0xFF53U:
-      log_warn("Unimplemented warning, attempted to write to VRAM DMA Destination (hi)\r\n");
-      break;
-
     case 0xFF54U:
-      log_warn("Unimplemented warning, attempted to write to VRAM DMA Destination (lo)\r\n");
-      break;
-
     case 0xFF55U:
-      log_warn("Unimplemented warning, attempted to write to VRAM DMA Length/Mode/Start\r\n");
+    case 0xFF68U:
+    case 0xFF69U:
+    case 0xFF6AU:
+    case 0xFF6BU:
+    case 0xFF70U:
       break;
 
     case 0xFF56U:
@@ -571,26 +528,6 @@ void MemoryController::write_io(const Address address, u8 byte) {
       log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
       break;
 
-    /* TODO: Background color palette spec/index */
-    case 0xFF68U:
-      log_warn("Unimplemented warning, attempted to write to CGB background color palette spec/index\r\n");
-      break;
-
-    /* TODO: Background color palette data */
-    case 0xFF69U:
-      log_warn("Unimplemented warning, attempted to write to CGB background color data\r\n");
-      break;
-
-    /* TODO: OBJ color palette spec/index */
-    case 0xFF6AU:
-      log_warn("Unimplemented warning, attempted to write to CGB OBJ color palette spec/index\r\n");
-      break;
-
-    /* TODO: OBJ color palette data */
-    case 0xFF6BU:
-      log_warn("Unimplemented warning, attempted to write to CGB OBJ color palette data\r\n");
-      break;
-
     /* TODO: Object priority mode */
     case 0xFF6CU:
       log_warn("Unimplemented warning, attempted to write to CGB object priority mode\r\n");
@@ -600,11 +537,6 @@ void MemoryController::write_io(const Address address, u8 byte) {
     case 0xFF6EU:
     case 0xFF6FU:
       log_warn("Unimplemented warning, attempting to write to unused IO address 0x%x - 0x%x\r\n", address, byte);
-      break;
-
-    /* TODO: CGB WRAM bank */
-    case 0xFF70U:
-      log_warn("Unimplemented warning, attempted to write to CGB WRAM bank\r\n");
       break;
 
     /* TODO: Some undocumented registers in this range */
@@ -629,6 +561,78 @@ void MemoryController::write_io(const Address address, u8 byte) {
     default:
       log_error("Unmapped IO address: 0x%x\r\n", address);
       break;
+  }
+}
+
+bool MemoryController::read_cgb_io(Address address, u8 &value) {
+  PPU &ppu = gameboy->get_ppu();
+  switch (address) {
+    case 0xFF4DU:
+      value = gameboy->get_cpu().read_key1();
+      return true;
+    case 0xFF4FU:
+      value = 0xFEU | vram_bank;
+      return true;
+    case 0xFF51U:
+    case 0xFF52U:
+    case 0xFF53U:
+    case 0xFF54U:
+    case 0xFF55U:
+      value = vram_dma.read(address);
+      return true;
+    case 0xFF68U:
+      value = ppu.get_bg_palette().read_index();
+      return true;
+    case 0xFF69U:
+      value = ppu.get_bg_palette().read_data();
+      return true;
+    case 0xFF6AU:
+      value = ppu.get_obj_palette().read_index();
+      return true;
+    case 0xFF6BU:
+      value = ppu.get_obj_palette().read_data();
+      return true;
+    case 0xFF70U:
+      value = 0xF8U | wram_bank;
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool MemoryController::write_cgb_io(Address address, u8 byte) {
+  PPU &ppu = gameboy->get_ppu();
+  switch (address) {
+    case 0xFF4DU:
+      gameboy->get_cpu().write_key1(byte);
+      return true;
+    case 0xFF4FU:
+      vram_bank = byte & 0x01U;
+      return true;
+    case 0xFF51U:
+    case 0xFF52U:
+    case 0xFF53U:
+    case 0xFF54U:
+    case 0xFF55U:
+      vram_dma.write(address, byte);
+      return true;
+    case 0xFF68U:
+      ppu.get_bg_palette().write_index(byte);
+      return true;
+    case 0xFF69U:
+      ppu.get_bg_palette().write_data(byte);
+      return true;
+    case 0xFF6AU:
+      ppu.get_obj_palette().write_index(byte);
+      return true;
+    case 0xFF6BU:
+      ppu.get_obj_palette().write_data(byte);
+      return true;
+    case 0xFF70U:
+      wram_bank = (byte & 0x07U) == 0U ? 1U : (byte & 0x07U);
+      return true;
+    default:
+      return false;
   }
 }
 

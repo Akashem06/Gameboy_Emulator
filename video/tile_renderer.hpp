@@ -29,17 +29,25 @@ class PPU;
 /**
  * @class   TileRenderer
  * @brief   Draw the background and window layers one scanline at a time
- * @details Keeps the raw colour index of each pixel so the sprite renderer can apply BG priority
+ * @details Keeps the raw colour index of each pixel so the sprite renderer can apply BG priority. In CGB
+ *          mode each map entry also has an attribute byte in VRAM bank 1 (palette, tile bank, flips, priority)
  */
 class TileRenderer {
  private:
   PPU *ppu = nullptr; /**< Owning PPU */
 
+  /** @brief  One background or window pixel before palette mapping */
+  struct TilePixel {
+    u8 color_index; /**< Colour 0 - 3 */
+    u8 attributes;  /**< CGB map attributes, 0 on DMG */
+  };
+
   u8 window_line = 0U;                        /**< Window's own line counter, only advances when drawn */
   u8 bg_color_index[Framebuffer::WIDTH] = {}; /**< Pre-palette colour index of the last line */
+  bool bg_priority[Framebuffer::WIDTH] = {};  /**< CGB attribute bit 7 of the last line, BG over sprites */
 
-  u8 fetch_color_index(u16 map_addr, u8 x, u8 y);
-  void draw_pixel(u8 x, u8 line, u8 color_index);
+  TilePixel fetch_pixel(u16 map_addr, u8 x, u8 y);
+  void draw_pixel(u8 x, u8 line, TilePixel pixel);
   void render_background(u8 line);
   void render_window(u8 line);
 
@@ -71,6 +79,13 @@ class TileRenderer {
    * @return  Colour index at that column
    */
   u8 get_bg_color_index(u8 x) const;
+
+  /**
+   * @brief   Get the CGB BG priority attribute of the last rendered line
+   * @param   x Screen column
+   * @return  True when that tile asked to be drawn over sprites
+   */
+  bool get_bg_priority(u8 x) const;
 
   /** @brief  Point the renderer at the PPU that owns it */
   void set_ppu(PPU *ppu);

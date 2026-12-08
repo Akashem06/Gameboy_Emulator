@@ -237,7 +237,9 @@ void OpcodeHandler::opcode_add_hl(Register16 &source) {
   gameboy->get_cpu().hl.set(static_cast<u16>(result));
 }
 
-void OpcodeHandler::opcode_stop() {}
+void OpcodeHandler::opcode_stop() {
+  gameboy->get_cpu().stop();
+}
 
 void OpcodeHandler::opcode_jr() {
   i8 offset = gameboy->get_cpu().get_signed_byte_from_pc();

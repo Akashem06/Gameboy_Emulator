@@ -8,8 +8,11 @@
  ************************************************************************************************/
 
 /* Standard library Headers */
+#include <algorithm>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
@@ -319,6 +322,40 @@ bool Cartridge::load(std::vector<u8> rom) {
   return true;
 }
 
+static u64 s_unix_time() {
+  return static_cast<u64>(std::time(nullptr));
+}
+
+bool Cartridge::has_rtc() const {
+  return type == CartridgeType::MCB3__TIMER__BATT || type == CartridgeType::MCB3__TIMER__RAM__BATT;
+}
+
+void Cartridge::tick(u32 clocks) {
+  if (has_rtc()) {
+    rtc.tick(clocks);
+  }
+}
+
+std::vector<u8> Cartridge::export_save() {
+  if (!has_battery()) {
+    return {};
+  }
+
+  std::vector<u8> data = ram_banks;
+  if (has_rtc()) {
+    rtc.serialize(data, s_unix_time());
+  }
+  return data;
+}
+
+void Cartridge::import_save(const u8 *data, std::size_t size) {
+  std::size_t ram_bytes = std::min(size, ram_banks.size());
+  std::copy(data, data + ram_bytes, ram_banks.begin());
+  if (has_rtc() && size > ram_banks.size()) {
+    rtc.deserialize(data + ram_banks.size(), size - ram_banks.size(), s_unix_time());
+  }
+}
+
 bool Cartridge::has_battery() const {
   switch (type) {
     case CartridgeType::ROM__RAM__BATT:
@@ -344,16 +381,18 @@ std::vector<u8> &Cartridge::get_ram() {
 
 void Cartridge::load_save(const std::string &path) {
   std::ifstream file(path, std::ios::binary);
-  if (!has_battery() || ram_banks.empty() || !file) {
+  if (!has_battery() || !file) {
     return;
   }
 
-  file.read(reinterpret_cast<char *>(ram_banks.data()), ram_banks.size());
+  std::vector<u8> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+  import_save(data.data(), data.size());
   log_info("Loaded save %s\n", path.c_str());
 }
 
 void Cartridge::write_save(const std::string &path) {
-  if (!has_battery() || ram_banks.empty()) {
+  std::vector<u8> data = export_save();
+  if (data.empty()) {
     return;
   }
 
@@ -361,7 +400,7 @@ void Cartridge::write_save(const std::string &path) {
   std::string temp_path = path + ".tmp";
   {
     std::ofstream file(temp_path, std::ios::binary);
-    file.write(reinterpret_cast<const char *>(ram_banks.data()), ram_banks.size());
+    file.write(reinterpret_cast<const char *>(data.data()), data.size());
     if (!file) {
       log_error("Failed to write save %s\n", temp_path.c_str());
       return;
@@ -447,8 +486,9 @@ void Cartridge::write_mbc3(const Address address, u8 byte) {
     }
   } else if (MEMORY_IN_RANGE(address, 0x4000U, 0x5FFFU)) {
     ram_bank = byte;  // 0x00 - 0x03 RAM bank, 0x08 - 0x0C RTC register
+  } else {
+    rtc.latch(byte);
   }
-  /* 0x6000 - 0x7FFF latches the RTC, the clock is stubbed so there is nothing to do */
 }
 
 void Cartridge::write_mbc5(const Address address, u8 byte) {
@@ -473,11 +513,6 @@ u8 *Cartridge::ram_byte(const Address address) {
     return nullptr;
   }
 
-  if (rtc_selected()) {
-    u8 index = ram_bank - 0x08U;
-    return index < RTC_REGISTER_COUNT ? &rtc_registers[index] : nullptr;
-  }
-
   /* MBC1 only banks RAM through bank2 in mode 1 */
   u32 bank = ram_bank;
   if (mapper == Mapper::MBC1) {
@@ -489,11 +524,20 @@ u8 *Cartridge::ram_byte(const Address address) {
 }
 
 u8 Cartridge::readRAM(const Address address) {
+  if (ram_enabled && rtc_selected()) {
+    return rtc.read(ram_bank - 0x08U);
+  }
+
   u8 *byte = ram_byte(address);
   return byte != nullptr ? *byte : 0xFFU;
 }
 
 void Cartridge::writeRAM(const Address address, u8 byte) {
+  if (ram_enabled && rtc_selected()) {
+    rtc.write(ram_bank - 0x08U, byte);
+    return;
+  }
+
   u8 *target = ram_byte(address);
   if (target != nullptr) {
     *target = byte;

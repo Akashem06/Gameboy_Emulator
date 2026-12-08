@@ -68,8 +68,10 @@ bool Gameboy::load_rom_file(const std::string &path) {
 void Gameboy::boot() {
   log_info("Cart loaded: %s\n", cartridge.get_title().c_str());
 
-  /* Boot ROM is skipped, CPU starts with post-boot register values */
-  cpu.init();
+  /* Boot ROM is skipped, CPU starts with post-boot register values. DMG carts keep the DMG hardware */
+  cgb_mode = cartridge.is_cgb();
+  cpu.init(cgb_mode);
+  ppu.set_color_mode(cgb_mode);
   apu.reset();
   mem_ctrl.disable_boot_rom();
 
@@ -81,17 +83,24 @@ void Gameboy::boot() {
 u32 Gameboy::step() {
   u16 pc_before = cpu.pc.get();
   u32 cycles = cpu.step();
+  u32 clocks = base_clocks(cycles);
 
   timer.tick(cycles);
-  ppu.tick(cycles);
-  apu.tick(cycles);
+  ppu.tick(clocks);
+  apu.tick(clocks);
+  cartridge.tick(clocks);
   ticks += cycles;
 
   if (config->exit_on_infinite_jr && is_infinite_jr(pc_before)) {
     running = false;
   }
 
-  return cycles;
+  return clocks;
+}
+
+u32 Gameboy::base_clocks(u32 cycles) const {
+  /* Double speed doubles the CPU and timer clock, the PPU, APU and cartridge clock keep normal time */
+  return cpu.double_speed ? cycles * 2U : cycles * 4U;
 }
 
 bool Gameboy::is_infinite_jr(u16 pc_before) {
@@ -100,17 +109,17 @@ bool Gameboy::is_infinite_jr(u16 pc_before) {
 }
 
 u32 Gameboy::run_frame() {
-  u32 frame_cycles = 0U;
+  u32 frame_clocks = 0U;
 
   /* Present on VBlank, fall back to a fixed budget while the LCD is off */
-  while (running && frame_cycles < CYCLES_PER_FRAME) {
-    frame_cycles += step();
+  while (running && frame_clocks < CYCLES_PER_FRAME * 4U) {
+    frame_clocks += step();
     if (ppu.take_frame_ready()) {
       break;
     }
   }
 
-  return frame_cycles;
+  return frame_clocks / 4U;
 }
 
 void Gameboy::run_headless() {

@@ -107,9 +107,9 @@ static void s_write_chunk(FILE *file, const char *type, const std::vector<u8> &d
   s_write_be32(file, crc32(0U, body.data(), body.size()));
 }
 
-/* 8-bit greyscale PNG at 2x, rows prefixed with filter byte 0 */
+/* 8-bit RGB PNG at 2x, rows prefixed with filter byte 0 */
 static void s_write_png(const std::string &path, Framebuffer &fb) {
-  static const u8 SHADES[4] = { 255U, 170U, 85U, 0U };
+  static const u32 SHADES[4] = { 0xFFFFFFU, 0xAAAAAAU, 0x555555U, 0x000000U };
   const u32 width = Framebuffer::WIDTH * 2U;
   const u32 height = Framebuffer::HEIGHT * 2U;
 
@@ -117,7 +117,8 @@ static void s_write_png(const std::string &path, Framebuffer &fb) {
   for (u32 y = 0U; y < height; y++) {
     raw.push_back(0U);
     for (u32 x = 0U; x < width; x++) {
-      raw.push_back(SHADES[fb.get_pixel(x / 2U, y / 2U) & 0x03U]);
+      u32 rgb = fb.to_rgb(x / 2U, y / 2U, SHADES);
+      raw.insert(raw.end(), { u8(rgb >> 16U), u8(rgb >> 8U), u8(rgb) });
     }
   }
 
@@ -131,7 +132,7 @@ static void s_write_png(const std::string &path, Framebuffer &fb) {
     return;
   }
 
-  std::vector<u8> header = { 0, 0, u8(width >> 8), u8(width), 0, 0, u8(height >> 8), u8(height), 8, 0, 0, 0, 0 };
+  std::vector<u8> header = { 0, 0, u8(width >> 8), u8(width), 0, 0, u8(height >> 8), u8(height), 8, 2, 0, 0, 0 };
   fwrite("\x89PNG\r\n\x1a\n", 1U, 8U, file);
   s_write_chunk(file, "IHDR", header);
   s_write_chunk(file, "IDAT", packed);

@@ -35,11 +35,22 @@ u8 TileRenderer::get_bg_color_index(u8 x) const {
   return x < Framebuffer::WIDTH ? bg_color_index[x] : 0U;
 }
 
-u8 TileRenderer::fetch_color_index(u16 map_addr, u8 x, u8 y) {
+bool TileRenderer::get_bg_priority(u8 x) const {
+  return x < Framebuffer::WIDTH && bg_priority[x];
+}
+
+TileRenderer::TilePixel TileRenderer::fetch_pixel(u16 map_addr, u8 x, u8 y) {
   auto &mem = ppu->get_gameboy()->get_memory_controller();
   u8 lcdc = ppu->get_lcd().lcdc.get();
 
-  u8 tile_number = mem.read(map_addr + ((y / 8U) * 32U) + (x / 8U));
+  u16 map_entry = map_addr + ((y / 8U) * 32U) + (x / 8U);
+  u8 tile_number = mem.read_vram(0U, map_entry);
+  u8 attributes = ppu->is_color() ? mem.read_vram(1U, map_entry) : 0U;
+
+  /* Attribute bit 3 picks the tile bank, bit 5 flips X, bit 6 flips Y */
+  u8 bank = (attributes >> 3U) & 0x01U;
+  u8 column = (attributes & 0x20U) ? 7U - (x % 8U) : x % 8U;
+  u8 row = (attributes & 0x40U) ? 7U - (y % 8U) : y % 8U;
 
   /* LCDC bit 4 picks 0x8000 mode (index 0 to 255) or 0x8800 mode (index -128 to 127 around 0x9000) */
   u16 tile_addr = 0U;
@@ -49,26 +60,32 @@ u8 TileRenderer::fetch_color_index(u16 map_addr, u8 x, u8 y) {
     tile_addr = 0x9000U + (static_cast<i8>(tile_number) * 16);
   }
 
-  u16 row_addr = tile_addr + ((y % 8U) * 2U);
-  u8 byte1 = mem.read(row_addr);
-  u8 byte2 = mem.read(row_addr + 1U);
+  u16 row_addr = tile_addr + (row * 2U);
+  u8 byte1 = mem.read_vram(bank, row_addr);
+  u8 byte2 = mem.read_vram(bank, row_addr + 1U);
 
-  u8 bit = 7U - (x % 8U);
-  return (((byte2 >> bit) & 0x1U) << 1U) | ((byte1 >> bit) & 0x1U);
+  u8 bit = 7U - column;
+  u8 color_index = (((byte2 >> bit) & 0x1U) << 1U) | ((byte1 >> bit) & 0x1U);
+  return { color_index, attributes };
 }
 
-void TileRenderer::draw_pixel(u8 x, u8 line, u8 color_index) {
-  bg_color_index[x] = color_index;
-  ppu->get_framebuffer().set_pixel(x, line, (bgp.get() >> (color_index * 2U)) & 0x03U);
+void TileRenderer::draw_pixel(u8 x, u8 line, TilePixel pixel) {
+  bg_color_index[x] = pixel.color_index;
+  bg_priority[x] = pixel.attributes & 0x80U;
+
+  u16 color = ppu->is_color() ? ppu->get_bg_palette().get_color(pixel.attributes & 0x07U, pixel.color_index)
+                              : (bgp.get() >> (pixel.color_index * 2U)) & 0x03U;
+  ppu->get_framebuffer().set_pixel(x, line, color);
 }
 
 void TileRenderer::render_background(u8 line) {
   u8 lcdc = ppu->get_lcd().lcdc.get();
 
-  /* On DMG, LCDC bit 0 off blanks both background and window to colour 0 */
-  if (!(lcdc & 0x01U)) {
+  /* On DMG, LCDC bit 0 off blanks both background and window to colour 0. CGB only drops their priority */
+  if (!(lcdc & 0x01U) && !ppu->is_color()) {
     for (u8 x = 0U; x < Framebuffer::WIDTH; ++x) {
       bg_color_index[x] = 0U;
+      bg_priority[x] = false;
       ppu->get_framebuffer().set_pixel(x, line, 0U);
     }
     return;
@@ -79,13 +96,14 @@ void TileRenderer::render_background(u8 line) {
 
   for (u8 x = 0U; x < Framebuffer::WIDTH; ++x) {
     u8 x_in_bg = x + scx.get();
-    draw_pixel(x, line, fetch_color_index(map_addr, x_in_bg, y_in_bg));
+    draw_pixel(x, line, fetch_pixel(map_addr, x_in_bg, y_in_bg));
   }
 }
 
 void TileRenderer::render_window(u8 line) {
   u8 lcdc = ppu->get_lcd().lcdc.get();
-  bool visible = (lcdc & 0x01U) && (lcdc & 0x20U) && line >= wy.get() && wx.get() <= 166U;
+  bool bg_enabled = (lcdc & 0x01U) || ppu->is_color();
+  bool visible = bg_enabled && (lcdc & 0x20U) && line >= wy.get() && wx.get() <= 166U;
   if (!visible) {
     return;
   }
@@ -94,7 +112,7 @@ void TileRenderer::render_window(u8 line) {
   int window_x = wx.get() - 7;
 
   for (int x = (window_x < 0) ? 0 : window_x; x < static_cast<int>(Framebuffer::WIDTH); ++x) {
-    draw_pixel(x, line, fetch_color_index(map_addr, x - window_x, window_line));
+    draw_pixel(x, line, fetch_pixel(map_addr, x - window_x, window_line));
   }
 
   /* The window has its own line counter, it only advances on lines where it was drawn */

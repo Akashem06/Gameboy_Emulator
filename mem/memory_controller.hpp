@@ -19,6 +19,7 @@
 
 /* Intra-component Headers */
 #include "mem.h"
+#include "vram_dma.hpp"
 
 /**
  * @defgroup MemoryController
@@ -30,11 +31,11 @@
  * Memory map, see https://gbdev.io/pandocs/Memory_Map.html
  *  - 0x0000 - 0x3FFF  ROM bank 0
  *  - 0x4000 - 0x7FFF  ROM bank 1 - N, switchable
- *  - 0x8000 - 0x97FF  Tile data
+ *  - 0x8000 - 0x97FF  Tile data (CGB, two banks picked by VBK 0xFF4F)
  *  - 0x9800 - 0x9BFF  BG map 1
  *  - 0x9C00 - 0x9FFF  BG map 2
  *  - 0xA000 - 0xBFFF  Cartridge RAM
- *  - 0xC000 - 0xDFFF  WRAM
+ *  - 0xC000 - 0xDFFF  WRAM (CGB, 0xD000 - 0xDFFF is bank 1 - 7 picked by SVBK 0xFF70)
  *  - 0xE000 - 0xFDFF  Echo RAM, mirrors 0xC000 - 0xDDFF
  *  - 0xFE00 - 0xFE9F  OAM
  *  - 0xFEA0 - 0xFEFF  Reserved, unusable
@@ -49,20 +50,26 @@ class Gameboy;
  * @class   MemoryController
  * @brief   Decode CPU reads and writes to the right component
  * @details Owns WRAM, VRAM, OAM and high RAM. ROM and cartridge RAM go to the Cartridge, IO registers to
- *          the component that owns them
+ *          the component that owns them. In CGB mode it also banks VRAM and WRAM and runs the VRAM DMA
  */
 class MemoryController {
  private:
   Gameboy *gameboy = nullptr;        /**< Owning emulator, set by set_gameboy() */
   Register8 disable_boot_rom_switch; /**< 0xFF50, non-zero once the boot ROM is unmapped */
 
-  std::vector<u8> work_ram; /**< 8 KB WRAM */
+  std::vector<u8> work_ram; /**< 32 KB WRAM, 8 banks of 4 KB, DMG only uses the first two */
   std::vector<u8> oam_ram;  /**< 160 byte sprite attribute table */
   std::vector<u8> high_ram; /**< 127 byte high RAM */
-  std::vector<u8> vram;     /**< 8 KB video RAM */
+  std::vector<u8> vram;     /**< 16 KB video RAM, 2 banks of 8 KB, DMG only uses bank 0 */
+  u8 vram_bank = 0U;        /**< VBK, bank at 0x8000 - 0x9FFF */
+  u8 wram_bank = 1U;        /**< SVBK, bank at 0xD000 - 0xDFFF, never 0 */
+  VramDma vram_dma;         /**< HDMA */
 
   bool boot_rom_active();
   void dma_transfer(u8 byte);
+  u32 wram_offset(Address address) const;
+  bool read_cgb_io(Address address, u8 &value);
+  bool write_cgb_io(Address address, u8 byte);
 
  public:
   /**
@@ -110,8 +117,23 @@ class MemoryController {
   void set_gameboy(Gameboy *gb);
 
   /**
+   * @brief   Read VRAM from either bank, for the renderers
+   * @param   bank VRAM bank 0 or 1
+   * @param   address 0x8000 - 0x9FFF
+   * @return  Byte at that address
+   */
+  u8 read_vram(u8 bank, Address address) const {
+    return vram[((bank & 0x01U) * 0x2000U) + (address & 0x1FFFU)];
+  }
+
+  /** @brief  Copy the next HBlank DMA block, the PPU calls this on entering HBlank */
+  void hblank_dma() {
+    vram_dma.hblank();
+  }
+
+  /**
    * @brief   Get video RAM without going through the bus, for debug views
-   * @return  8 KB VRAM, index 0 is 0x8000
+   * @return  16 KB VRAM, bank 0 at index 0 (0x8000) then bank 1
    */
   const std::vector<u8> &get_vram() const {
     return vram;

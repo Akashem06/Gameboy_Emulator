@@ -88,12 +88,12 @@ function readSave() {
 }
 
 function writeSave(bytes) {
-  const size = state.gb._gb_save_size();
-  if (size === 0 || !bytes) {
+  if (!bytes || state.gb._gb_save_size() === 0) {
     return;
   }
-  const ptr = state.gb._gb_save_data();
-  state.gb.HEAPU8.set(bytes.subarray(0, size), ptr);
+  const ptr = state.gb._gb_save_buffer(bytes.length);
+  state.gb.HEAPU8.set(bytes, ptr);
+  state.gb._gb_load_save();
 }
 
 function draw() {

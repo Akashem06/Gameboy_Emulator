@@ -30,8 +30,9 @@ class PPU;
 /**
  * @class   SpriteRenderer
  * @brief   Draw up to 10 sprites per scanline over the background
- * @details Picks the first 10 OAM entries on the line, then draws them in X priority order.
- *          Sprites with the BG priority flag hide behind BG colours 1 - 3
+ * @details Picks the first 10 OAM entries on the line. On DMG lower X wins, on CGB lower OAM index wins.
+ *          The winning sprite pixel then hides behind BG colours 1 - 3 when its BG priority flag is set,
+ *          or on CGB when the tile's priority attribute is set, unless LCDC bit 0 is clear
  */
 class SpriteRenderer {
  private:
@@ -42,11 +43,15 @@ class SpriteRenderer {
     u8 y;          /**< Screen Y + 16 */
     u8 x;          /**< Screen X + 8 */
     u8 tile;       /**< Tile index at 0x8000 */
-    u8 attributes; /**< Priority, Y flip, X flip and palette flags */
+    u8 attributes; /**< Priority, Y flip, X flip, DMG palette, CGB bank and CGB palette */
   };
+
+  bool claimed[Framebuffer::WIDTH] = {}; /**< Column already owns a higher priority sprite pixel */
 
   std::vector<Sprite> fetch_sprites(u8 line, u8 height);
   void draw_sprite(const Sprite &sprite, u8 line, u8 height);
+  bool hidden_by_bg(const Sprite &sprite, u8 x) const;
+  u16 sprite_color(const Sprite &sprite, u8 color_index) const;
 
  public:
   Register8 obp0; /**< 0xFF48 object palette 0 */

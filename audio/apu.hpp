@@ -49,9 +49,9 @@ class APU {
 
   /**
    * @brief   Advance the channels, the frame sequencer and the mixer
-   * @param   cycles M-cycles elapsed
+   * @param   clocks T-cycles elapsed at normal speed, double speed passes half as many per instruction
    */
-  void tick(u32 cycles);
+  void tick(u32 clocks);
 
   /**
    * @brief   Read a sound register or wave RAM, unused bits read as 1
