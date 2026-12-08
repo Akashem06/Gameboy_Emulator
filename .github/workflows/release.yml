@@ -1,6 +1,9 @@
 # @file   release.yml
 #
-#  @brief  On a v* tag, build the Windows zip (cross-compiled) and Linux tarball and attach them to a release
+#  @brief  Build the Windows zip (cross-compiled) and Linux tarball and attach them to a release
+#
+#  @details A v* tag makes a versioned release. Every push to main refreshes the rolling latest-main
+#           release, whose tag is moved to the pushed commit. Either way the CPU tests must pass first
 #
 #  @date   2026-12-07
 #  @author Aryan Kashem
@@ -9,14 +12,27 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# Back to back pushes to main only publish the newest build
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ROLLING_TAG: latest-main
+
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   windows:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +60,7 @@ jobs:
           path: dist/Gameboy-Windows.zip
 
   linux:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -66,17 +83,40 @@ jobs:
           path: dist/Gameboy-Linux.tar.gz
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
     needs: [windows, linux]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
 
-      - uses: softprops/action-gh-release@v3
+      - name: Move the rolling tag to this commit
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git tag -f "$ROLLING_TAG"
+          git push -f origin "refs/tags/$ROLLING_TAG"
+
+      - name: Publish the rolling release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ env.ROLLING_TAG }}
+          name: Latest build from main
+          body: Built from ${{ github.sha }} on main. Updated on every push, so it always has the newest changes.
+          make_latest: true
+          files: |
+            dist/Gameboy-Windows.zip
+            dist/Gameboy-Linux.tar.gz
+
+      - name: Publish the versioned release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          make_latest: true
           files: |
             dist/Gameboy-Windows.zip
             dist/Gameboy-Linux.tar.gz

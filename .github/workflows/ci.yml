@@ -2,6 +2,8 @@
 #
 #  @brief  Build the desktop emulator on Linux and run the blargg cpu_instrs tests
 #
+#  @details release.yml calls this as its first job, so a failing commit never replaces the downloads
+#
 #  @date   2026-12-07
 #  @author Aryan Kashem
 
@@ -10,6 +12,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_call:
 
 jobs:
   test:
