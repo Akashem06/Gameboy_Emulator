@@ -16,6 +16,7 @@
 
 /* Inter-component Headers */
 #include "common.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 
@@ -80,6 +81,13 @@ class Rtc {
    * @return  False if the footer is too short
    */
   bool deserialize(const u8 *data, std::size_t size, u64 now);
+
+  /**
+   * @brief   Save or load the whole clock for a save state, loading catches up by the real time since
+   * @param   io Save state pass
+   * @param   now Current unix time in seconds
+   */
+  void serialize(StateIo &io, u64 now);
 
  private:
   std::array<u8, REGISTER_COUNT> live_registers() const;

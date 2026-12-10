@@ -14,6 +14,7 @@
 /* Inter-component Headers */
 #include "common.hpp"
 #include "mem.h"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 
@@ -56,6 +57,12 @@ class VramDma {
 
   /** @brief  Copy the next block of an HBlank DMA, called when the PPU enters HBlank on a visible line */
   void hblank();
+
+  /**
+   * @brief   Save or load the copy in progress
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
  private:
   void copy_block();

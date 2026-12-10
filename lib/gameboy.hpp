@@ -10,6 +10,7 @@
  ************************************************************************************************/
 
 /* Standard library Headers */
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,7 @@
 #include "memory_controller.hpp"
 #include "ppu.hpp"
 #include "serial.hpp"
+#include "state_io.hpp"
 #include "timer.hpp"
 
 /* Intra-component Headers */
@@ -36,6 +38,7 @@
 #define HIGH_RAM_START_ADDRESS 0xFFFEU      /**< SP after the boot ROM */
 #define PROGRAM_COUNTER_START_VALUE 0x0100U /**< Cartridge entry point */
 #define CYCLES_PER_FRAME 17556U             /**< M-cycles per frame (70224 T-cycles / 4) */
+#define STATE_VERSION 1U                    /**< Save state format, bump when any serialize() changes */
 
 /**
  * @class   Gameboy
@@ -79,6 +82,22 @@ class Gameboy {
    * @brief   Emulate with no display until abort() or an exit condition from Config
    */
   void run_headless();
+
+  /**
+   * @brief   Snapshot the whole console, call between run_frame() calls
+   * @return  State bytes, tied to this ROM and STATE_VERSION
+   */
+  std::vector<u8> save_state();
+
+  /**
+   * @brief   Restore a snapshot from save_state()
+   * @details A state from another ROM or format version, or a damaged one, is refused and the console
+   *          keeps running as it was
+   * @param   data State bytes
+   * @param   size Byte count
+   * @return  False if the state was refused
+   */
+  bool load_state(const u8 *data, std::size_t size);
 
   /** @brief  Clear the run state and tick count, the ROM stays loaded */
   void reset();
@@ -155,6 +174,8 @@ class Gameboy {
   bool is_infinite_jr(u16 pc_before);
   void apply_log_level();
   void boot();
+  bool serialize_header(StateIo &io);
+  void serialize_components(StateIo &io);
 
   CPU cpu;                   /**< Sharp LR35902 */
   PPU ppu;                   /**< Video */

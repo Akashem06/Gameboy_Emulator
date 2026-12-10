@@ -14,6 +14,7 @@
 
 /* Inter-component Headers */
 #include "common.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 
@@ -48,6 +49,12 @@ class Channel {
   bool is_dac_on() const {
     return dac_on;
   }
+
+  /**
+   * @brief   Save or load the on flags and length counter
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
  protected:
   /**
@@ -94,6 +101,12 @@ class Envelope {
     return volume;
   }
 
+  /**
+   * @brief   Save or load the envelope
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
+
  private:
   u8 initial = 0U; /**< Volume loaded on trigger */
   bool up = false; /**< Count up instead of down */
@@ -138,6 +151,12 @@ class SquareChannel : public Channel {
   /** @brief  Digital output, 0 - 15 */
   u8 output() const;
 
+  /**
+   * @brief   Save or load the square channel
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
+
  private:
   void trigger();
   u16 sweep_target();
@@ -181,6 +200,12 @@ class WaveChannel : public Channel {
   /** @brief  Digital output, 0 - 15 */
   u8 output() const;
 
+  /**
+   * @brief   Save or load the wave channel
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
+
   /** @brief  Wave RAM, two samples per byte, high nibble first */
   std::array<u8, 16> &get_ram() {
     return ram;
@@ -223,6 +248,12 @@ class NoiseChannel : public Channel {
 
   /** @brief  Digital output, 0 - 15 */
   u8 output() const;
+
+  /**
+   * @brief   Save or load the noise channel
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
  private:
   i32 period() const;

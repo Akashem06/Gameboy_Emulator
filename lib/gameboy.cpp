@@ -8,6 +8,7 @@
  ************************************************************************************************/
 
 /* Standard library Headers */
+#include <array>
 #include <utility>
 
 /* Inter-component Headers */
@@ -152,4 +153,54 @@ void Gameboy::pause() {
 
 void Gameboy::abort() {
   running = false;
+}
+
+std::vector<u8> Gameboy::save_state() {
+  std::vector<u8> out;
+  StateIo io(out);
+  serialize_header(io);
+  serialize_components(io);
+  return out;
+}
+
+bool Gameboy::load_state(const u8 *data, std::size_t size) {
+  StateIo io(data, size);
+  if (!serialize_header(io)) {
+    log_warn("Save state is for another ROM or emulator version\n");
+    return false;
+  }
+
+  std::vector<u8> backup = save_state();
+  serialize_components(io);
+  if (io.failed() || !io.at_end()) {
+    /* Damaged state, put back what was running */
+    StateIo restore(backup.data(), backup.size());
+    serialize_header(restore);
+    serialize_components(restore);
+    log_warn("Save state is damaged\n");
+    return false;
+  }
+  return true;
+}
+
+bool Gameboy::serialize_header(StateIo &io) {
+  static constexpr std::array<u8, 4> MAGIC = { 'G', 'B', 'S', 'T' };
+  std::array<u8, 4> magic = MAGIC;
+  u32 version = STATE_VERSION;
+  u32 rom_hash = cartridge.get_rom_hash();
+  bool cgb = cgb_mode;
+  io.fields(magic, version, rom_hash, cgb);
+  return !io.failed() && magic == MAGIC && version == STATE_VERSION && rom_hash == cartridge.get_rom_hash() && cgb == cgb_mode;
+}
+
+void Gameboy::serialize_components(StateIo &io) {
+  cpu.serialize(io);
+  mem_ctrl.serialize(io);
+  ppu.serialize(io);
+  apu.serialize(io);
+  timer.serialize(io);
+  serial.serialize(io);
+  input.serialize(io);
+  cartridge.serialize(io);
+  io.fields(ticks);
 }

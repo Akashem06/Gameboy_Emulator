@@ -40,10 +40,32 @@ endif()
 ################################### Desktop (SDL2) frontend ####################################
 find_package(SDL2 REQUIRED CONFIG)
 
+# Dear ImGui draws the menu bar, it ships no CMake build so its sources are listed here
+include(FetchContent)
+FetchContent_Declare(imgui
+  GIT_REPOSITORY https://github.com/ocornut/imgui.git
+  GIT_TAG v1.93.1
+  GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(imgui)
+add_library(imgui STATIC
+  ${imgui_SOURCE_DIR}/imgui.cpp
+  ${imgui_SOURCE_DIR}/imgui_draw.cpp
+  ${imgui_SOURCE_DIR}/imgui_tables.cpp
+  ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+  ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl2.cpp
+  ${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer2.cpp
+)
+target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+target_link_libraries(imgui PUBLIC SDL2::SDL2)
+
 add_executable(gameboy_emulator
   desktop/main.cpp
   desktop/desktop_app.cpp
+  desktop/desktop_files.cpp
+  desktop/menu_bar.cpp
   desktop/sdl_ui.cpp
+  desktop/settings.cpp
 )
 target_include_directories(gameboy_emulator PRIVATE desktop)
 target_compile_options(gameboy_emulator PRIVATE ${WARNINGS})
@@ -51,7 +73,7 @@ target_compile_options(gameboy_emulator PRIVATE ${WARNINGS})
 if(WIN32 AND TARGET SDL2::SDL2main)
   target_link_libraries(gameboy_emulator PRIVATE SDL2::SDL2main)
 endif()
-target_link_libraries(gameboy_emulator PRIVATE gb_core SDL2::SDL2)
+target_link_libraries(gameboy_emulator PRIVATE gb_core imgui SDL2::SDL2)
 
 if(GB_DEBUGGER)
   find_package(SDL2_ttf REQUIRED CONFIG)
@@ -85,6 +107,10 @@ if(ZLIB_FOUND)
   add_executable(game_run tools/game_run.cpp)
   target_link_libraries(game_run PRIVATE gb_core ZLIB::ZLIB)
 endif()
+
+# Save state replay check, see tools/state_check.cpp
+add_executable(state_check tools/state_check.cpp)
+target_link_libraries(state_check PRIVATE gb_core)
 
 ############################### Custom targets ###############################
 # Only the project's own sources, by absolute path, so it is safe from any build directory
@@ -126,4 +152,11 @@ foreach(TEST_ROM ${BLARGG_TEST_ROMS})
         FAIL_REGULAR_EXPRESSION "Failed"
         TIMEOUT 120
     )
+endforeach()
+
+# A loaded save state must replay frame for frame, on a game with sound and on a CPU test
+foreach(STATE_ROM "${CMAKE_SOURCE_DIR}/web/roms/libbet.gb" "${BLARGG_TEST_ROM_DIR}/02-interrupts.gb")
+    get_filename_component(STATE_NAME "${STATE_ROM}" NAME_WE)
+    add_test(NAME "state_${STATE_NAME}" COMMAND state_check "${STATE_ROM}")
+    set_tests_properties("state_${STATE_NAME}" PROPERTIES PASS_REGULAR_EXPRESSION "Passed" TIMEOUT 120)
 endforeach()

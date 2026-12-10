@@ -16,6 +16,7 @@ through SDL2 and in the browser through WebAssembly.
 - Timer, joypad and serial port
 - MBC1, MBC3 and MBC5 cartridges with battery saves, and the MBC3 real-time clock (Pokemon Gold,
   Silver and Crystal). The clock is stored at the end of the `.sav` in the format other emulators use
+- Save states: four quick slots, undo for the last load, and resume where you left off when you reopen a game
 
 Not yet: MBC2, Game Boy Color games running on the original Game Boy palette (they always run in colour).
 
@@ -28,9 +29,18 @@ Not yet: MBC2, Game Boy Color games running on the original Game Boy palette (th
 | Start / Select | Enter / Backspace |
 | Fast forward | Hold Tab |
 | Mute | M (or `--mute` on the desktop) |
+| Save / load state | F1 - F4 / Shift + F1 - F4 |
+| Undo the last load | F9 |
+| Restart the game | F12 (desktop), Restart button (browser) |
+
+Keys can be changed, on the desktop from Controls in the menu bar (kept in `gameboy.ini` next to the exe),
+in the browser by clicking a key in the table.
 
 On the desktop, drag a `.gb` or `.gbc` file onto the window or the exe. In the browser, drop it on the page.
 Gamepads and touch controls work in the browser.
+
+The in-game save (Start, then SAVE in Pokemon) goes to `<game>.sav` next to the ROM. On top of that the emulator
+saves a state when you close it and picks up from there next time, `--no-resume` or Restart skips that.
 
 ## Building
 
@@ -39,8 +49,10 @@ Linux or WSL with CMake, Ninja and SDL2 (`sudo apt install cmake ninja-build lib
 ```sh
 cmake -B build -G Ninja && cmake --build build
 ./build/gameboy_emulator path/to/game.gb
-ctest --test-dir build        # blargg cpu_instrs
+ctest --test-dir build        # blargg cpu_instrs and the save state replay check
 ```
+
+The desktop build fetches [Dear ImGui](https://github.com/ocornut/imgui) for the menu bar when CMake configures.
 
 Web build with [Emscripten](https://emscripten.org/):
 

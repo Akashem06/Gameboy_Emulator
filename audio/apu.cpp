@@ -229,3 +229,12 @@ void APU::push_sample(float left, float right) {
     samples.push_back(std::clamp(out_right, -1.0F, 1.0F));
   }
 }
+
+void APU::serialize(StateIo &io) {
+  io.fields(registers, powered, sequencer_clocks, sequencer_step, sample_phase, sum_left, sum_right, sum_clocks);
+  io.fields(capacitor_left, capacitor_right, capacitor_primed);
+  square1.serialize(io);
+  square2.serialize(io);
+  wave.serialize(io);
+  noise.serialize(io);
+}

@@ -15,6 +15,7 @@
 
 /* Inter-component Headers */
 #include "common.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 #include "channels.hpp"
@@ -81,6 +82,12 @@ class APU {
   void clear_samples() {
     samples.clear();
   }
+
+  /**
+   * @brief   Save or load registers, channels, frame sequencer and mixer, not the buffered samples
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
  private:
   void write_register(u16 address, u8 value);

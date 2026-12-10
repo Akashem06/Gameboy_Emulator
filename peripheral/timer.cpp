@@ -110,3 +110,7 @@ void Timer::set_timer_counter_control(u8 value) {
 void Timer::set_gameboy(Gameboy *gb) {
   this->gameboy = gb;
 }
+
+void Timer::serialize(StateIo &io) {
+  io.fields(clocks, divider_clocks, divider, timer_counter, timer_modulo, timer_control);
+}

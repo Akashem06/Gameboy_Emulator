@@ -13,6 +13,7 @@
 
 /* Inter-component Headers */
 #include "common.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 
@@ -89,6 +90,13 @@ class Input {
    * @param   gb Owning emulator
    */
   void set_gameboy(Gameboy *gb);
+
+  /**
+   * @brief   Save or load the selected joypad row
+   * @param   io Save state pass
+   * @details Held buttons come from the frontend, so they are not part of a state
+   */
+  void serialize(StateIo &io);
 };
 
 /** @} */

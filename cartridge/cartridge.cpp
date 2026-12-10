@@ -290,6 +290,14 @@ bool Cartridge::readInfo(const std::string &filename) {
   return load(std::move(rom));
 }
 
+static u32 s_fnv1a(const std::vector<u8> &data) {
+  u32 hash = 0x811C9DC5U;
+  for (u8 byte : data) {
+    hash = (hash ^ byte) * 0x01000193U;
+  }
+  return hash;
+}
+
 bool Cartridge::load(std::vector<u8> rom) {
   /* Anything shorter than the header can't be a cartridge */
   if (rom.size() <= CartridgeHeader::global_checksum + 1U) {
@@ -313,6 +321,7 @@ bool Cartridge::load(std::vector<u8> rom) {
 
   mapper = s_getMapper(type);
   ram_banks.assign(getRAMByteSize(), 0U);
+  rom_hash = s_fnv1a(rom_data);
 
   log_debug("Name: %s\n\r", title.c_str());
   log_debug("Type: %d\n", (int)type);
@@ -546,4 +555,9 @@ void Cartridge::writeRAM(const Address address, u8 byte) {
 
 void Cartridge::set_gameboy(Gameboy *gb) {
   this->gameboy = gb;
+}
+
+void Cartridge::serialize(StateIo &io) {
+  io.fields(rom_bank, ram_bank, mbc1_bank2, mbc1_mode, ram_enabled, ram_banks);
+  rtc.serialize(io, s_unix_time());
 }

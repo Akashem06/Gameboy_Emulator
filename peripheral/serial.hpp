@@ -14,6 +14,7 @@
 /* Inter-component Headers */
 #include "common.hpp"
 #include "config.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 
@@ -59,6 +60,12 @@ class Serial {
    * @param   gb Owning emulator
    */
   void set_gameboy(Gameboy *gb);
+
+  /**
+   * @brief   Save or load SB and SC
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 };
 
 /** @} */

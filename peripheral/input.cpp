@@ -79,3 +79,7 @@ u8 Input::get_input() {
 void Input::set_gameboy(Gameboy *gb) {
   this->gameboy = gb;
 }
+
+void Input::serialize(StateIo &io) {
+  io.fields(button_switch, direction_switch);
+}

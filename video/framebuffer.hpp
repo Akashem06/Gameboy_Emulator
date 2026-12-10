@@ -15,6 +15,7 @@
 
 /* Inter-component Headers */
 #include "common.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 
@@ -89,6 +90,12 @@ class Framebuffer {
 
   /** @brief  Point the framebuffer at the PPU that owns it */
   void set_ppu(PPU *ppu);
+
+  /**
+   * @brief   Save or load the pixels, so a loaded state shows its picture straight away
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
  private:
   PPU *ppu = nullptr;                                /**< Owning PPU */

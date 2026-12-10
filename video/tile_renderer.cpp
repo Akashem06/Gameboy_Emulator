@@ -122,3 +122,7 @@ void TileRenderer::render_window(u8 line) {
 void TileRenderer::set_ppu(PPU *ppu) {
   this->ppu = ppu;
 }
+
+void TileRenderer::serialize(StateIo &io) {
+  io.fields(scy, scx, wy, wx, bgp, window_line);
+}

@@ -15,6 +15,7 @@
 #include "common.hpp"
 #include "memory_controller.hpp"
 #include "register.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 #include "interrupts.hpp"
@@ -166,6 +167,12 @@ class CPU {
    * @param   gb Owning emulator
    */
   void set_gameboy(Gameboy *gb);
+
+  /**
+   * @brief   Save or load the registers and interrupt state
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
   /** @brief  Get the opcode handler */
   OpcodeHandler &get_opcode_handler() {

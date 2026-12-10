@@ -30,6 +30,8 @@ static Config gameboy_config = {
   false,  // mute
 };
 
+static bool resume = true; /**< Cleared by --no-resume */
+
 /* The first argument that isn't a flag is the ROM, so dragging a ROM onto the exe works */
 static std::string parse_args(int argc, char **argv, Config &cfg) {
   std::string rom_path;
@@ -46,6 +48,8 @@ static std::string parse_args(int argc, char **argv, Config &cfg) {
       cfg.disable_logs = true;
     } else if (strcmp(argv[i], "--mute") == 0) {
       cfg.mute = true;
+    } else if (strcmp(argv[i], "--no-resume") == 0) {
+      resume = false;
     } else if (rom_path.empty() && strncmp(argv[i], "--", 2U) != 0) {
       rom_path = argv[i];
     }
@@ -74,5 +78,5 @@ int main(int argc, char **argv) {
   }
 
   DesktopApp app(&gameboy_config);
-  return app.run(rom_path);
+  return app.run(rom_path, resume);
 }

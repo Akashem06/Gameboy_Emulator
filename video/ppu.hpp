@@ -14,6 +14,7 @@
 /* Inter-component Headers */
 #include "common.hpp"
 #include "memory_controller.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 #include "color_palette.hpp"
@@ -137,6 +138,12 @@ class PPU {
    * @param   gb Owning emulator
    */
   void set_gameboy(Gameboy *gb);
+
+  /**
+   * @brief   Save or load the mode, LCD registers, renderers, CGB palettes and the last frame
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
   /** @brief  Get the LCD registers */
   LCDController &get_lcd() {

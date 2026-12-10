@@ -323,3 +323,8 @@ void CPU::stop() {
 void CPU::set_gameboy(Gameboy *gb) {
   this->gameboy = gb;
 }
+
+void CPU::serialize(StateIo &io) {
+  io.fields(a, f, b, c, d, e, h, l, sp, pc, interrupt_flag, interrupt_enabled_reg);
+  io.fields(interrupts_enabled, ime_scheduled, halted, branch_taken, double_speed, speed_switch_armed, cycles);
+}

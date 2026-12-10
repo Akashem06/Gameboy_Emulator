@@ -15,6 +15,7 @@
 /* Inter-component Headers */
 #include "common.hpp"
 #include "memory_controller.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 #include "framebuffer.hpp"
@@ -68,6 +69,12 @@ class SpriteRenderer {
 
   /** @brief  Point the renderer at the PPU that owns it */
   void set_ppu(PPU *ppu);
+
+  /**
+   * @brief   Save or load OBP0 and OBP1
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 };
 
 /** @} */

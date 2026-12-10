@@ -46,3 +46,7 @@ void Serial::write_control(u8 byte) {
 void Serial::set_gameboy(Gameboy *gb) {
   this->gameboy = gb;
 }
+
+void Serial::serialize(StateIo &io) {
+  io.fields(sb_register, sc_register);
+}

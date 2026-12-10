@@ -662,3 +662,8 @@ void MemoryController::dma_transfer(u8 byte) {
 void MemoryController::set_gameboy(Gameboy *gb) {
   this->gameboy = gb;
 }
+
+void MemoryController::serialize(StateIo &io) {
+  io.fields(disable_boot_rom_switch, work_ram, oam_ram, high_ram, vram, vram_bank, wram_bank);
+  vram_dma.serialize(io);
+}

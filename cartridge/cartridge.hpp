@@ -146,13 +146,14 @@ class Cartridge {
   bool supports_cgb; /**< CGB flag set */
   bool supports_sgb; /**< SGB flag set */
 
-  Mapper mapper;    /**< Banking controller */
-  u16 rom_bank;     /**< Selected bank for 0x4000 - 0x7FFF */
-  u8 ram_bank;      /**< Selected RAM bank or RTC register */
-  u8 mbc1_bank2;    /**< MBC1 2-bit upper bank register */
-  bool mbc1_mode;   /**< MBC1 banking mode select */
-  bool ram_enabled; /**< RAM enable (0x0A written to 0x0000 - 0x1FFF) */
-  Rtc rtc;          /**< MBC3 clock, only used on timer carts */
+  Mapper mapper;     /**< Banking controller */
+  u16 rom_bank;      /**< Selected bank for 0x4000 - 0x7FFF */
+  u8 ram_bank;       /**< Selected RAM bank or RTC register */
+  u8 mbc1_bank2;     /**< MBC1 2-bit upper bank register */
+  bool mbc1_mode;    /**< MBC1 banking mode select */
+  bool ram_enabled;  /**< RAM enable (0x0A written to 0x0000 - 0x1FFF) */
+  Rtc rtc;           /**< MBC3 clock, only used on timer carts */
+  u32 rom_hash = 0U; /**< FNV-1a of rom_data */
 
   u32 getRAMByteSize() const;
 
@@ -315,6 +316,17 @@ class Cartridge {
    * @param   gb Owning emulator
    */
   void set_gameboy(Gameboy *gb);
+
+  /**
+   * @brief   Save or load the bank registers, cartridge RAM and the clock
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
+
+  /** @brief  FNV-1a hash of the ROM, ties a save state to the game it came from */
+  u32 get_rom_hash() const {
+    return rom_hash;
+  }
 };
 
 /** @} */

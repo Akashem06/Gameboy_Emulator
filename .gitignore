@@ -3,5 +3,6 @@ build/
 ROM/*.gb
 ROM/*.gbc
 ROM/*.sav
+ROM/*.state
 deps/
 build-*/

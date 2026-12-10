@@ -60,3 +60,7 @@ u32 Framebuffer::rgb555_to_rgb(u16 color) {
 void Framebuffer::set_ppu(PPU *ppu) {
   this->ppu = ppu;
 }
+
+void Framebuffer::serialize(StateIo &io) {
+  io.bytes(reinterpret_cast<u8 *>(pixels.data()), sizeof(pixels));
+}

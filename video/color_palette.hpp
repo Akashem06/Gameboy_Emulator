@@ -14,6 +14,7 @@
 
 /* Inter-component Headers */
 #include "common.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 
@@ -62,6 +63,12 @@ class ColorPalette {
    * @return  15 bit colour
    */
   u16 get_color(u8 palette, u8 color) const;
+
+  /**
+   * @brief   Save or load palette RAM and the index
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
  private:
   std::array<u8, BYTES> data;  /**< Palette RAM, little endian colours */

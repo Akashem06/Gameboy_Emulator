@@ -79,3 +79,7 @@ void VramDma::copy_block() {
     hblank_active = false;
   }
 }
+
+void VramDma::serialize(StateIo &io) {
+  io.fields(source, destination, blocks_left, hblank_active);
+}

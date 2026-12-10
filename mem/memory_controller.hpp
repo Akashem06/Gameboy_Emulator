@@ -16,6 +16,7 @@
 #include "cartridge.hpp"
 #include "common.hpp"
 #include "register.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 #include "mem.h"
@@ -115,6 +116,12 @@ class MemoryController {
    * @param   gb Owning emulator
    */
   void set_gameboy(Gameboy *gb);
+
+  /**
+   * @brief   Save or load WRAM, VRAM, OAM, high RAM, the CGB banks and the VRAM DMA
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 
   /**
    * @brief   Read VRAM from either bank, for the renderers

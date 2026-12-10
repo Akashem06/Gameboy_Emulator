@@ -112,17 +112,23 @@
         <input type="file" id="save-input" accept=".sav" hidden>
       </div>
 
+      <div class="toolbar" aria-label="Save states">
+        <select class="slot-select" id="state-slot" aria-label="Save state slot"></select>
+        <button type="button" class="ghost" id="state-save">Save state</button>
+        <button type="button" class="ghost" id="state-load">Load state</button>
+        <button type="button" class="ghost" id="state-undo" disabled>Undo load</button>
+        <button type="button" class="ghost" id="game-restart">Restart</button>
+      </div>
+      <label class="check"><input type="checkbox" id="resume-toggle"> Resume where you left off</label>
+
       <table class="keys">
         <thead><tr><th>Game Boy</th><th>Keyboard</th></tr></thead>
-        <tbody>
-          <tr><td>D-pad</td><td>Arrow keys</td></tr>
-          <tr><td>A / B</td><td>Z / X</td></tr>
-          <tr><td>Start / Select</td><td>Enter / Backspace</td></tr>
-          <tr><td>Fast forward</td><td>Hold Tab</td></tr>
-          <tr><td>Mute</td><td>M</td></tr>
-        </tbody>
+        <tbody id="key-rows"></tbody>
       </table>
-      <p class="note">Gamepads work too. Saves are kept in this browser and can be exported as <code>.sav</code> files.</p>
+      <div class="toolbar keys-tools">
+        <button type="button" class="ghost" id="keys-reset">Reset keys</button>
+      </div>
+      <p class="note">Click a key to change it. F1 to F4 save a state, Shift with F1 to F4 loads one, F9 undoes a load. Gamepads work too. Saves and states are kept in this browser, saves can be exported as <code>.sav</code> files.</p>
     </aside>
   </main>
 

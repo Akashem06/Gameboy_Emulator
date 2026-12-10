@@ -124,3 +124,7 @@ void SpriteRenderer::render_scanline(u8 line) {
 void SpriteRenderer::set_ppu(PPU *ppu) {
   this->ppu = ppu;
 }
+
+void SpriteRenderer::serialize(StateIo &io) {
+  io.fields(obp0, obp1);
+}

@@ -8,7 +8,8 @@
  *
  * @details JS copies a ROM into WASM memory (_malloc) and calls gb_load_rom, then once per display
  *          frame calls gb_run_frame and reads 160x144 RGBA pixels from gb_pixels. Battery RAM is
- *          read and written in place through gb_save_data / gb_save_size. Sound is copied out with
+ *          read and written in place through gb_save_data / gb_save_size, save states through
+ *          gb_state_size / gb_state_data / gb_state_buffer / gb_load_state. Sound is copied out with
  *          gb_audio_samples / gb_audio_count, then dropped with gb_audio_clear.
  ************************************************************************************************/
 
@@ -86,6 +87,7 @@ std::unique_ptr<Gameboy> gameboy; /**< Loaded console, null until a ROM loads */
 u8 rgba[PIXEL_COUNT * 4U];        /**< Last frame as RGBA, read by JS */
 u32 palette = 0U;                 /**< Index into PALETTES */
 std::vector<u8> save_buffer;      /**< .sav bytes passed to and from the page */
+std::vector<u8> state_buffer;     /**< Save state bytes passed to and from the page */
 u16 debug_state[DBG_SLOT_COUNT];  /**< Snapshot filled by gb_debug_state */
 u32 last_cycles = 0U;             /**< M-cycles from the last frame */
 
@@ -270,6 +272,42 @@ EMSCRIPTEN_KEEPALIVE void gb_load_save() {
   if (gameboy && gameboy->get_cartridge().has_battery()) {
     gameboy->get_cartridge().import_save(save_buffer.data(), save_buffer.size());
   }
+}
+
+/**
+ * @brief   Snapshot the whole console as a save state
+ * @details Call between frames, then read it through gb_state_data()
+ * @return  Size in bytes, 0 when no ROM is loaded
+ */
+EMSCRIPTEN_KEEPALIVE u32 gb_state_size() {
+  state_buffer = gameboy ? gameboy->save_state() : std::vector<u8>();
+  return state_buffer.size();
+}
+
+/**
+ * @brief   Get the snapshot gb_state_size() took
+ * @return  Pointer to gb_state_size() bytes in WASM memory, nullptr when empty
+ */
+EMSCRIPTEN_KEEPALIVE u8 *gb_state_data() {
+  return state_buffer.empty() ? nullptr : state_buffer.data();
+}
+
+/**
+ * @brief   Make room for a save state the page is about to restore
+ * @param   size Bytes the page will copy in
+ * @return  Pointer to size bytes in WASM memory, fill it then call gb_load_state()
+ */
+EMSCRIPTEN_KEEPALIVE u8 *gb_state_buffer(u32 size) {
+  state_buffer.assign(size, 0U);
+  return state_buffer.data();
+}
+
+/**
+ * @brief   Restore the save state copied into gb_state_buffer()
+ * @return  1 on success, 0 if the state is for another ROM or version, or damaged
+ */
+EMSCRIPTEN_KEEPALIVE int gb_load_state() {
+  return gameboy && gameboy->load_state(state_buffer.data(), state_buffer.size()) ? 1 : 0;
 }
 
 /**

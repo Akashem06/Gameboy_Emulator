@@ -126,3 +126,11 @@ bool Rtc::deserialize(const u8 *data, std::size_t size, u64 now) {
   }
   return true;
 }
+
+void Rtc::serialize(StateIo &io, u64 now) {
+  u64 saved_at = now;
+  io.fields(seconds, minutes, hours, days, halted, day_carry, sub_clocks, last_latch, latched, saved_at);
+  if (io.loading() && !io.failed() && now > saved_at) {
+    advance(now - saved_at);
+  }
+}

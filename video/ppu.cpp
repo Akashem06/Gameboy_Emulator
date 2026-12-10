@@ -180,3 +180,12 @@ void PPU::request_mode_interrupt(Mode mode) {
 void PPU::set_gameboy(Gameboy *gb) {
   this->gameboy = gb;
 }
+
+void PPU::serialize(StateIo &io) {
+  io.fields(current_mode, mode_clock, display_off, frame_ready, lcd.lcdc, lcd.stat, lcd.ly, lcd.lyc);
+  tile_renderer.serialize(io);
+  sprite_renderer.serialize(io);
+  bg_palette.serialize(io);
+  obj_palette.serialize(io);
+  framebuffer.serialize(io);
+}

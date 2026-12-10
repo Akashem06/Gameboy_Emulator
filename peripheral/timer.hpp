@@ -14,6 +14,7 @@
 /* Inter-component Headers */
 #include "common.hpp"
 #include "register.hpp"
+#include "state_io.hpp"
 
 /* Intra-component Headers */
 
@@ -83,6 +84,12 @@ class Timer {
    * @param   gb Owning emulator
    */
   void set_gameboy(Gameboy *gb);
+
+  /**
+   * @brief   Save or load the counters and registers
+   * @param   io Save state pass
+   */
+  void serialize(StateIo &io);
 };
 
 /** @} */

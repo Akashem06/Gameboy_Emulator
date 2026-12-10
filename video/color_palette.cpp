@@ -42,3 +42,7 @@ u16 ColorPalette::get_color(u8 palette, u8 color) const {
   u32 offset = ((palette & 0x07U) * 8U) + ((color & 0x03U) * 2U);
   return (data[offset] | (data[offset + 1U] << 8U)) & 0x7FFFU;
 }
+
+void ColorPalette::serialize(StateIo &io) {
+  io.fields(data, index, auto_increment);
+}

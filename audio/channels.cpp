@@ -285,3 +285,28 @@ void NoiseChannel::tick(u32 clocks) {
 u8 NoiseChannel::output() const {
   return (on && (lfsr & 0x01U) == 0U) ? envelope.get_volume() : 0U;
 }
+
+void Channel::serialize(StateIo &io) {
+  io.fields(on, dac_on, length_counter, length_enabled);
+}
+
+void Envelope::serialize(StateIo &io) {
+  io.fields(initial, up, period, timer, volume);
+}
+
+void SquareChannel::serialize(StateIo &io) {
+  Channel::serialize(io);
+  envelope.serialize(io);
+  io.fields(duty, duty_step, frequency, timer, sweep_period, sweep_down, sweep_shift, sweep_timer, sweep_enabled, sweep_shadow);
+}
+
+void WaveChannel::serialize(StateIo &io) {
+  Channel::serialize(io);
+  io.fields(ram, volume_code, position, frequency, timer);
+}
+
+void NoiseChannel::serialize(StateIo &io) {
+  Channel::serialize(io);
+  envelope.serialize(io);
+  io.fields(shift, narrow, divisor_code, lfsr, timer);
+}
