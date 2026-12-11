@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400" role="img" aria-label="The live RTC counters tick once per 4194304 T-cycles. Writing 0 then 1 to 0x6000 copies them into the latched registers, which are what the game reads. The save file appends a 48 byte footer, live registers, latched registers and a Unix timestamp">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="400" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 18</text>
+  <text class="title" x="40" y="66">The clock keeps counting, the game reads a snapshot</text>
+
+  <rect class="key" x="40" y="110" width="200" height="80" rx="8"/>
+  <text class="name" x="140" y="147" text-anchor="middle">Live counters</text>
+  <text class="note" x="140" y="167" text-anchor="middle">s, m, h, day, flags</text>
+  <rect class="alt" x="300" y="110" width="160" height="80" rx="8"/>
+  <text class="name" x="380" y="147" text-anchor="middle">Latch</text>
+  <text class="note" x="380" y="167" text-anchor="middle">write 0 then 1</text>
+  <rect class="box" x="520" y="110" width="160" height="80" rx="8"/>
+  <text class="name" x="600" y="147" text-anchor="middle">Latched copy</text>
+  <text class="note" x="600" y="167" text-anchor="middle">read at 0xA000</text>
+  <path class="data" d="M242,150 L296,150" marker-end="url(#head-data)"/>
+  <path class="data" d="M462,150 L516,150" marker-end="url(#head-data)"/>
+  <text class="note" x="140" y="214" text-anchor="middle">1 Hz from Cartridge::tick()</text>
+  <text class="note" x="600" y="214" text-anchor="middle">RAM bank 0x08 to 0x0C</text>
+
+  <!-- Save footer -->
+  <text class="fig" x="40" y="266">SAVE FILE FOOTER, 48 BYTES AFTER CARTRIDGE RAM</text>
+  <rect class="key" x="40" y="280" width="266.667" height="44" rx="8"/>
+  <text class="mono" x="173.333" y="308" text-anchor="middle">live, 5 x u32</text>
+  <text class="note" x="40" y="344" text-anchor="middle">0</text>
+  <rect class="box" x="306.667" y="280" width="266.667" height="44" rx="8"/>
+  <text class="mono" x="440" y="308" text-anchor="middle">latched, 5 x u32</text>
+  <text class="note" x="306.667" y="344" text-anchor="middle">20</text>
+  <rect class="alt" x="573.333" y="280" width="106.667" height="44" rx="8"/>
+  <text class="mono" x="626.667" y="308" text-anchor="middle">unix time</text>
+  <text class="note" x="573.333" y="344" text-anchor="middle">40</text>
+  <text class="note" x="680" y="344" text-anchor="middle">48</text>
+  <text class="note" x="360" y="376" text-anchor="middle">the common layout, so saves move between emulators</text>
+</svg>

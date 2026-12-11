@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="390" viewBox="0 0 720 390" role="img" aria-label="Register file. A, F, B, C, D, E, H and L are 8 bit and pair into AF, BC, DE and HL. SP and PC are 16 bit. F keeps four flags in its top bits, zero, subtract, half carry and carry, and its low four bits always read 0">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="390" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 5</text>
+  <text class="title" x="40" y="66">Eight bytes, four pairs, two pointers</text>
+
+  <rect class="key" x="40" y="100" width="72" height="48" rx="8"/>
+  <text class="name" x="76" y="130" text-anchor="middle">A</text>
+  <rect class="alt" x="112" y="100" width="72" height="48" rx="8"/>
+  <text class="name" x="148" y="130" text-anchor="middle">F</text>
+  <text class="mono" x="112" y="170" text-anchor="middle">AF</text>
+  <rect class="box" x="202" y="100" width="72" height="48" rx="8"/>
+  <text class="name" x="238" y="130" text-anchor="middle">B</text>
+  <rect class="box" x="274" y="100" width="72" height="48" rx="8"/>
+  <text class="name" x="310" y="130" text-anchor="middle">C</text>
+  <text class="mono" x="274" y="170" text-anchor="middle">BC</text>
+  <rect class="box" x="364" y="100" width="72" height="48" rx="8"/>
+  <text class="name" x="400" y="130" text-anchor="middle">D</text>
+  <rect class="box" x="436" y="100" width="72" height="48" rx="8"/>
+  <text class="name" x="472" y="130" text-anchor="middle">E</text>
+  <text class="mono" x="436" y="170" text-anchor="middle">DE</text>
+  <rect class="box" x="526" y="100" width="72" height="48" rx="8"/>
+  <text class="name" x="562" y="130" text-anchor="middle">H</text>
+  <rect class="box" x="598" y="100" width="72" height="48" rx="8"/>
+  <text class="name" x="634" y="130" text-anchor="middle">L</text>
+  <text class="mono" x="598" y="170" text-anchor="middle">HL</text>
+  <rect class="box" x="40" y="196" width="220" height="48" rx="8"/>
+  <text class="name" x="150" y="226" text-anchor="middle">SP, stack pointer</text>
+  <rect class="box" x="280" y="196" width="220" height="48" rx="8"/>
+  <text class="name" x="390" y="226" text-anchor="middle">PC, program counter</text>
+  <text class="note" x="520" y="226">16 bit only</text>
+
+  <!-- F bits -->
+  <text class="fig" x="40" y="286">F REGISTER</text>
+  <rect class="alt" x="40" y="298" width="56" height="44" rx="8"/>
+  <text class="big" x="68" y="326" text-anchor="middle">Z</text>
+  <text class="note" x="68" y="362" text-anchor="middle">7</text>
+  <rect class="alt" x="96" y="298" width="56" height="44" rx="8"/>
+  <text class="big" x="124" y="326" text-anchor="middle">N</text>
+  <text class="note" x="124" y="362" text-anchor="middle">6</text>
+  <rect class="alt" x="152" y="298" width="56" height="44" rx="8"/>
+  <text class="big" x="180" y="326" text-anchor="middle">H</text>
+  <text class="note" x="180" y="362" text-anchor="middle">5</text>
+  <rect class="alt" x="208" y="298" width="56" height="44" rx="8"/>
+  <text class="big" x="236" y="326" text-anchor="middle">C</text>
+  <text class="note" x="236" y="362" text-anchor="middle">4</text>
+  <rect class="empty" x="264" y="298" width="56" height="44" rx="8"/>
+  <text class="big" x="292" y="326" text-anchor="middle">0</text>
+  <text class="note" x="292" y="362" text-anchor="middle">3</text>
+  <rect class="empty" x="320" y="298" width="56" height="44" rx="8"/>
+  <text class="big" x="348" y="326" text-anchor="middle">0</text>
+  <text class="note" x="348" y="362" text-anchor="middle">2</text>
+  <rect class="empty" x="376" y="298" width="56" height="44" rx="8"/>
+  <text class="big" x="404" y="326" text-anchor="middle">0</text>
+  <text class="note" x="404" y="362" text-anchor="middle">1</text>
+  <rect class="empty" x="432" y="298" width="56" height="44" rx="8"/>
+  <text class="big" x="460" y="326" text-anchor="middle">0</text>
+  <text class="note" x="460" y="362" text-anchor="middle">0</text>
+  <text class="mono" x="510" y="308">Z  result was zero</text>
+  <text class="mono" x="510" y="326">N  last op subtracted</text>
+  <text class="mono" x="510" y="344">H  carry out of bit 3</text>
+  <text class="mono" x="510" y="362">C  carry out of bit 7</text>
+</svg>

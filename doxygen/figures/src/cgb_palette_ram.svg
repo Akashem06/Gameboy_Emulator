@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" viewBox="0 0 720 450" role="img" aria-label="Background palette RAM is 64 bytes, 8 palettes of 4 colours of 2 bytes. Each colour is a little endian 15 bit value, red in bits 0 to 4, green in 5 to 9, blue in 10 to 14">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="450" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 21</text>
+  <text class="title" x="40" y="66">64 bytes of colour per layer</text>
+
+  <rect class="key" x="40" y="100" width="80" height="40" rx="8"/>
+  <text class="mono" x="80" y="126" text-anchor="middle">pal 0</text>
+  <rect class="box" x="120" y="100" width="80" height="40" rx="8"/>
+  <text class="mono" x="160" y="126" text-anchor="middle">pal 1</text>
+  <rect class="box" x="200" y="100" width="80" height="40" rx="8"/>
+  <text class="mono" x="240" y="126" text-anchor="middle">pal 2</text>
+  <rect class="box" x="280" y="100" width="80" height="40" rx="8"/>
+  <text class="mono" x="320" y="126" text-anchor="middle">pal 3</text>
+  <rect class="box" x="360" y="100" width="80" height="40" rx="8"/>
+  <text class="mono" x="400" y="126" text-anchor="middle">pal 4</text>
+  <rect class="box" x="440" y="100" width="80" height="40" rx="8"/>
+  <text class="mono" x="480" y="126" text-anchor="middle">pal 5</text>
+  <rect class="box" x="520" y="100" width="80" height="40" rx="8"/>
+  <text class="mono" x="560" y="126" text-anchor="middle">pal 6</text>
+  <rect class="box" x="600" y="100" width="80" height="40" rx="8"/>
+  <text class="mono" x="640" y="126" text-anchor="middle">pal 7</text>
+  <path class="guide" d="M40,142 L40,180"/>
+  <path class="guide" d="M120,142 L680,180"/>
+  <rect class="key" x="40" y="182" width="80" height="40" rx="8"/>
+  <text class="mono" x="80" y="208" text-anchor="middle">c0 low</text>
+  <rect class="key" x="120" y="182" width="80" height="40" rx="8"/>
+  <text class="mono" x="160" y="208" text-anchor="middle">c0 high</text>
+  <rect class="box" x="200" y="182" width="80" height="40" rx="8"/>
+  <text class="mono" x="240" y="208" text-anchor="middle">c1 low</text>
+  <rect class="box" x="280" y="182" width="80" height="40" rx="8"/>
+  <text class="mono" x="320" y="208" text-anchor="middle">c1 high</text>
+  <rect class="box" x="360" y="182" width="80" height="40" rx="8"/>
+  <text class="mono" x="400" y="208" text-anchor="middle">c2 low</text>
+  <rect class="box" x="440" y="182" width="80" height="40" rx="8"/>
+  <text class="mono" x="480" y="208" text-anchor="middle">c2 high</text>
+  <rect class="box" x="520" y="182" width="80" height="40" rx="8"/>
+  <text class="mono" x="560" y="208" text-anchor="middle">c3 low</text>
+  <rect class="box" x="600" y="182" width="80" height="40" rx="8"/>
+  <text class="mono" x="640" y="208" text-anchor="middle">c3 high</text>
+  <path class="guide" d="M40,224 L40,270"/>
+  <path class="guide" d="M200,224 L680,270"/>
+  <rect class="empty" x="40" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="60" y="298" text-anchor="middle">15</text>
+  <text class="mono" x="60" y="336" text-anchor="middle">unused</text>
+  <rect class="info" x="80" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="100" y="298" text-anchor="middle">14</text>
+  <rect class="info" x="120" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="140" y="298" text-anchor="middle">13</text>
+  <rect class="info" x="160" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="180" y="298" text-anchor="middle">12</text>
+  <rect class="info" x="200" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="220" y="298" text-anchor="middle">11</text>
+  <rect class="info" x="240" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="260" y="298" text-anchor="middle">10</text>
+  <text class="mono" x="180" y="336" text-anchor="middle">blue</text>
+  <rect class="good" x="280" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="300" y="298" text-anchor="middle">9</text>
+  <rect class="good" x="320" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="340" y="298" text-anchor="middle">8</text>
+  <rect class="good" x="360" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="380" y="298" text-anchor="middle">7</text>
+  <rect class="good" x="400" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="420" y="298" text-anchor="middle">6</text>
+  <rect class="good" x="440" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="460" y="298" text-anchor="middle">5</text>
+  <text class="mono" x="380" y="336" text-anchor="middle">green</text>
+  <rect class="fail" x="480" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="500" y="298" text-anchor="middle">4</text>
+  <rect class="fail" x="520" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="540" y="298" text-anchor="middle">3</text>
+  <rect class="fail" x="560" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="580" y="298" text-anchor="middle">2</text>
+  <rect class="fail" x="600" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="620" y="298" text-anchor="middle">1</text>
+  <rect class="fail" x="640" y="272" width="40" height="40" rx="8"/>
+  <text class="mono" x="660" y="298" text-anchor="middle">0</text>
+  <text class="mono" x="580" y="336" text-anchor="middle">red</text>
+  <text class="note" x="360" y="372" text-anchor="middle">c0 low = bits 7 to 0, c0 high = bits 15 to 8</text>
+  <text class="note" x="360" y="396" text-anchor="middle">BCPS bits 0 to 5 index the 64 bytes, bit 7 steps after each BCPD write</text>
+  <text class="acc" x="360" y="420" text-anchor="middle">each 5 bit channel becomes 8 bits as (c &lt;&lt; 3) | (c &gt;&gt; 2)</text>
+</svg>

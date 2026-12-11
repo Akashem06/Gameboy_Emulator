@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="640" viewBox="0 0 720 640" role="img" aria-label="Flowchart of CPU::step. A halted CPU burns one M-cycle unless an interrupt is pending. With IME set and an interrupt pending, PC is pushed and the CPU jumps to the vector in five M-cycles. Otherwise the opcode is fetched, 0xCB selects the second table, the cycle count comes from a table and a pending EI takes effect">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="640" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 6</text>
+  <text class="title" x="40" y="66">What CPU::step() does, in order</text>
+
+  <rect class="alt" x="170" y="100" width="230" height="48" rx="8"/>
+  <text class="name" x="285" y="130" text-anchor="middle">halted?</text>
+  <rect class="box" x="450" y="100" width="230" height="48" rx="8"/>
+  <text class="name" x="565" y="121" text-anchor="middle">IF and IE both 0</text>
+  <text class="note" x="565" y="141" text-anchor="middle">return 1 M-cycle</text>
+  <path class="data" d="M402,124 L446,124" marker-end="url(#head-data)"/>
+  <text class="call" x="420" y="112" text-anchor="middle">yes</text>
+  <rect class="alt" x="170" y="180" width="230" height="48" rx="8"/>
+  <text class="name" x="285" y="210" text-anchor="middle">IME and IF and IE?</text>
+  <rect class="key" x="450" y="180" width="230" height="48" rx="8"/>
+  <text class="name" x="565" y="201" text-anchor="middle">push PC, jump vector</text>
+  <text class="note" x="565" y="221" text-anchor="middle">clear IF bit, return 5</text>
+  <path class="data" d="M402,204 L446,204" marker-end="url(#head-data)"/>
+  <text class="call" x="420" y="192" text-anchor="middle">yes</text>
+  <rect class="box" x="170" y="260" width="230" height="48" rx="8"/>
+  <text class="name" x="285" y="290" text-anchor="middle">fetch8() at PC</text>
+  <rect class="alt" x="170" y="340" width="230" height="48" rx="8"/>
+  <text class="name" x="285" y="370" text-anchor="middle">opcode is 0xCB?</text>
+  <rect class="box" x="450" y="340" width="230" height="48" rx="8"/>
+  <text class="name" x="565" y="361" text-anchor="middle">fetch8()</text>
+  <text class="note" x="565" y="381" text-anchor="middle">handle_cb_opcode()</text>
+  <path class="data" d="M402,364 L446,364" marker-end="url(#head-data)"/>
+  <text class="call" x="420" y="352" text-anchor="middle">yes</text>
+  <rect class="box" x="170" y="420" width="230" height="48" rx="8"/>
+  <text class="name" x="285" y="450" text-anchor="middle">handle_opcode()</text>
+  <rect class="box" x="170" y="500" width="230" height="48" rx="8"/>
+  <text class="name" x="285" y="521" text-anchor="middle">cycles from table</text>
+  <text class="note" x="285" y="541" text-anchor="middle">branched or not</text>
+  <rect class="key" x="170" y="572" width="230" height="48" rx="8"/>
+  <text class="name" x="285" y="602" text-anchor="middle">apply_scheduled_ime()</text>
+  <path class="data" d="M285,150 L285,176" marker-end="url(#head-data)"/>
+  <path class="data" d="M285,230 L285,256" marker-end="url(#head-data)"/>
+  <path class="data" d="M285,310 L285,336" marker-end="url(#head-data)"/>
+  <path class="data" d="M285,390 L285,416" marker-end="url(#head-data)"/>
+  <path class="data" d="M285,470 L285,496" marker-end="url(#head-data)"/>
+  <path class="data" d="M285,550 L285,568" marker-end="url(#head-data)"/>
+  <path class="data" d="M565,390 L565,524 L404,524" marker-end="url(#head-data)"/>
+  <text class="note" x="297" y="168">no, or woken</text>
+  <text class="note" x="40" y="124">halted CPU</text>
+  <text class="note" x="40" y="204">interrupts</text>
+  <text class="note" x="40" y="284">fetch</text>
+  <text class="note" x="40" y="444">execute</text>
+  <text class="note" x="40" y="596">EI delay</text>
+</svg>

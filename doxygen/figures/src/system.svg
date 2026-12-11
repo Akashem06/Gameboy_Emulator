@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480" role="img" aria-label="Block diagram of the console. The CPU talks to one bus, the memory controller. Above the bus sit the cartridge, VRAM, WRAM, OAM and high RAM. Below it sit the PPU, APU, timer, serial port and joypad, which raise interrupt requests back to the CPU">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="480" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 1</text>
+  <text class="title" x="40" y="66">One CPU, one bus, everything else hangs off it</text>
+
+
+  <!-- CPU and the bus -->
+  <rect class="key" x="40" y="210" width="140" height="80" rx="8"/>
+  <text class="name" x="110" y="247" text-anchor="middle">CPU</text>
+  <text class="note" x="110" y="267" text-anchor="middle">SM83 core</text>
+  <rect class="key" x="210" y="232" width="470" height="36" rx="8"/>
+  <text class="mono" x="445" y="255" text-anchor="middle">MemoryController, every address goes through it</text>
+  <path class="data" d="M182,250 L206,250" marker-end="url(#head-data)" marker-start="url(#head-data)"/>
+
+  <!-- Memories above the bus -->
+  <rect class="alt" x="210" y="120" width="86" height="64" rx="8"/>
+  <text class="name" x="253" y="149" text-anchor="middle">Cartridge</text>
+  <text class="note" x="253" y="169" text-anchor="middle">ROM, RAM</text>
+  <path class="data" d="M253,230 L253,188" marker-end="url(#head-data)"/>
+  <rect class="box" x="306" y="120" width="86" height="64" rx="8"/>
+  <text class="name" x="349" y="149" text-anchor="middle">VRAM</text>
+  <text class="note" x="349" y="169" text-anchor="middle">tile data</text>
+  <path class="data" d="M349,230 L349,188" marker-end="url(#head-data)"/>
+  <rect class="box" x="402" y="120" width="86" height="64" rx="8"/>
+  <text class="name" x="445" y="149" text-anchor="middle">WRAM</text>
+  <text class="note" x="445" y="169" text-anchor="middle">work RAM</text>
+  <path class="data" d="M445,230 L445,188" marker-end="url(#head-data)"/>
+  <rect class="box" x="498" y="120" width="86" height="64" rx="8"/>
+  <text class="name" x="541" y="149" text-anchor="middle">OAM</text>
+  <text class="note" x="541" y="169" text-anchor="middle">40 sprites</text>
+  <path class="data" d="M541,230 L541,188" marker-end="url(#head-data)"/>
+  <rect class="box" x="594" y="120" width="86" height="64" rx="8"/>
+  <text class="name" x="637" y="149" text-anchor="middle">HRAM</text>
+  <text class="note" x="637" y="169" text-anchor="middle">127 bytes</text>
+  <path class="data" d="M637,230 L637,188" marker-end="url(#head-data)"/>
+
+  <!-- Devices below the bus, reached through IO registers 0xFF00 to 0xFF7F -->
+  <rect class="box" x="210" y="304" width="86" height="64" rx="8"/>
+  <text class="name" x="253" y="333" text-anchor="middle">PPU</text>
+  <text class="note" x="253" y="353" text-anchor="middle">LCD out</text>
+  <path class="data" d="M253,270 L253,300" marker-end="url(#head-data)"/>
+  <rect class="box" x="306" y="304" width="86" height="64" rx="8"/>
+  <text class="name" x="349" y="333" text-anchor="middle">APU</text>
+  <text class="note" x="349" y="353" text-anchor="middle">sound out</text>
+  <path class="data" d="M349,270 L349,300" marker-end="url(#head-data)"/>
+  <rect class="box" x="402" y="304" width="86" height="64" rx="8"/>
+  <text class="name" x="445" y="333" text-anchor="middle">Timer</text>
+  <text class="note" x="445" y="353" text-anchor="middle">DIV, TIMA</text>
+  <path class="data" d="M445,270 L445,300" marker-end="url(#head-data)"/>
+  <rect class="box" x="498" y="304" width="86" height="64" rx="8"/>
+  <text class="name" x="541" y="333" text-anchor="middle">Serial</text>
+  <text class="note" x="541" y="353" text-anchor="middle">link port</text>
+  <path class="data" d="M541,270 L541,300" marker-end="url(#head-data)"/>
+  <rect class="box" x="594" y="304" width="86" height="64" rx="8"/>
+  <text class="name" x="637" y="333" text-anchor="middle">Joypad</text>
+  <text class="note" x="637" y="353" text-anchor="middle">8 buttons</text>
+  <path class="data" d="M637,270 L637,300" marker-end="url(#head-data)"/>
+
+  <!-- Interrupt requests -->
+  <path class="ctrl" d="M253,368 L253,410"/>
+  <path class="ctrl" d="M445,368 L445,410"/>
+  <path class="ctrl" d="M541,368 L541,410"/>
+  <path class="ctrl" d="M637,368 L637,410"/>
+  <path class="ctrl" d="M637,410 L110,410 L110,294" marker-end="url(#head-ctrl)"/>
+  <text class="call" x="400" y="436" text-anchor="middle">interrupt requests set bits in IF (0xFF0F)</text>
+</svg>

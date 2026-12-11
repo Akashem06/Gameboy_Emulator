@@ -4,5 +4,10 @@ ROM/*.gb
 ROM/*.gbc
 ROM/*.sav
 ROM/*.state
+ROM/backups/
+ROM/link/
 deps/
 build-*/
+doxygen/html/
+doxygen/figures/site/
+doxygen/warnings.log

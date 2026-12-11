@@ -159,6 +159,10 @@ bool SDLUI::handle_shortcut(int keycode, u16 modifiers) {
 }
 
 void SDLUI::handle_key(Input *input, int keycode, u16 modifiers, bool pressed) {
+  /* Typing in a text field, like the link address, isn't game input. Releases still go through */
+  if (pressed && ImGui::GetIO().WantTextInput) {
+    return;
+  }
   if (pressed && (capture_key(keycode) || handle_shortcut(keycode, modifiers))) {
     return;
   }
@@ -285,7 +289,7 @@ void SDLUI::render(Framebuffer &fb, const MenuModel &model) {
   SDL_RenderPresent(sdlRenderer);
 }
 
-void SDLUI::wait_for_next_frame() {
+void SDLUI::wait_for_next_frame(const std::function<void(u32)> &idle) {
   u64 frequency = SDL_GetPerformanceFrequency();
   u64 now = SDL_GetPerformanceCounter();
 
@@ -296,6 +300,10 @@ void SDLUI::wait_for_next_frame() {
   }
 
   next_frame_counter += static_cast<u64>(FRAME_SECONDS * frequency);
+  if (idle && next_frame_counter > now) {
+    idle(static_cast<u32>(((next_frame_counter - now) * 1000U) / frequency));
+    now = SDL_GetPerformanceCounter();
+  }
   if (next_frame_counter > now) {
     SDL_Delay(static_cast<u32>(((next_frame_counter - now) * 1000U) / frequency));
   }

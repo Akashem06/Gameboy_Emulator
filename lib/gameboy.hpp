@@ -79,6 +79,13 @@ class Gameboy {
   u32 run_frame();
 
   /**
+   * @brief   Run one instruction and everything clocked alongside it
+   * @details For callers that interleave consoles, like LinkCable. Frame pacing is left to the caller
+   * @return  Normal speed T-cycles that passed
+   */
+  u32 step();
+
+  /**
    * @brief   Emulate with no display until abort() or an exit condition from Config
    */
   void run_headless();
@@ -169,7 +176,6 @@ class Gameboy {
   }
 
  private:
-  u32 step();
   u32 base_clocks(u32 cycles) const;
   bool is_infinite_jr(u16 pc_before);
   void apply_log_level();

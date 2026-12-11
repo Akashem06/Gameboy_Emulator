@@ -1,0 +1,83 @@
+<!--
+  @file   alu_flags.html
+
+  @brief  Interactive 8 bit ALU flag calculator for the CPU page, pulled in with \htmlinclude
+
+  @date   2026-12-10
+  @author Aryan Kashem
+
+  @details Same rules as cpu/opcode_helpers.cpp (opcode_add_a, opcode_adc, opcode_sub, opcode_sbc, opcode_and,
+           opcode_or, opcode_xor, opcode_cp, opcode_inc, opcode_dec). Colours and fonts are the site tokens
+-->
+<div class="gw" id="gw-alu">
+<style>
+  #gw-alu .alu-flags { display: flex; gap: 8px; margin-top: var(--space-1); }
+  #gw-alu .alu-flag { width: 64px; padding: 6px 0; text-align: center; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); }
+  #gw-alu .alu-flag.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #gw-alu .alu-flag.same { border-style: dashed; color: var(--ink-soft); }
+  #gw-alu input[type="text"] { width: 4.5em; }
+</style>
+<div class="gw-kicker">Try it, 8 bit ALU flags</div>
+<div class="gw-row">
+  <label>A <input type="text" id="alu-a" value="3A" maxlength="4" spellcheck="false"/></label>
+  <label>op <select id="alu-op">
+    <option>ADD</option><option>ADC</option><option>SUB</option><option>SBC</option><option>CP</option>
+    <option>AND</option><option>OR</option><option>XOR</option><option>INC</option><option>DEC</option>
+  </select></label>
+  <label id="alu-b-label">value <input type="text" id="alu-b" value="0C" maxlength="4" spellcheck="false"/></label>
+  <label><input type="checkbox" id="alu-c"/> carry in (C before)</label>
+</div>
+<div class="alu-flags" id="alu-flags"></div>
+<dl class="gw-readout" id="alu-out"></dl>
+<script>
+(function () {
+  var root = document.getElementById('gw-alu');
+  var $ = function (id) { return root.querySelector('#' + id); };
+  function hex(v, n) { return '0x' + v.toString(16).toUpperCase().padStart(n || 2, '0'); }
+  function bin(v) { return v.toString(2).padStart(8, '0').replace(/(\d{4})(\d{4})/, '$1 $2'); }
+  function parse(s) { var v = parseInt(String(s).replace(/^0x/i, ''), 16); return isNaN(v) ? 0 : v & 0xFF; }
+
+  /* Returns result, flags and how H and C were decided, mirrors opcode_helpers.cpp */
+  function alu(op, a, b, c) {
+    var lo = function (v) { return v & 0x0F; };
+    switch (op) {
+      case 'ADD': return { r: (a + b) & 0xFF, n: 0, h: lo(a) + lo(b) > 0xF, cy: a + b > 0xFF,
+        why: hex(lo(a), 1) + ' + ' + hex(lo(b), 1) + ' = ' + hex(lo(a) + lo(b), 1) };
+      case 'ADC': return { r: (a + b + c) & 0xFF, n: 0, h: lo(a) + lo(b) + c > 0xF, cy: a + b + c > 0xFF,
+        why: hex(lo(a), 1) + ' + ' + hex(lo(b), 1) + ' + ' + c + ' = ' + hex(lo(a) + lo(b) + c, 1) };
+      case 'SUB': case 'CP': return { r: op === 'CP' ? a : (a - b) & 0xFF, z: ((a - b) & 0xFF) === 0, n: 1, h: lo(a) < lo(b), cy: a < b,
+        why: hex(lo(a), 1) + ' < ' + hex(lo(b), 1) + ' borrows from bit 4' };
+      case 'SBC': return { r: (a - b - c) & 0xFF, n: 1, h: lo(a) < lo(b) + c, cy: a < b + c,
+        why: hex(lo(a), 1) + ' < ' + hex(lo(b), 1) + ' + ' + c + ' borrows from bit 4' };
+      case 'AND': return { r: a & b, n: 0, h: true, cy: false, why: 'AND always sets H' };
+      case 'OR': return { r: a | b, n: 0, h: false, cy: false, why: 'OR clears H and C' };
+      case 'XOR': return { r: a ^ b, n: 0, h: false, cy: false, why: 'XOR clears H and C' };
+      case 'INC': return { r: (a + 1) & 0xFF, n: 0, h: lo(a) === 0xF, cy: null, why: 'low nibble ' + hex(lo(a), 1) + ' rolls over only from 0xF' };
+      case 'DEC': return { r: (a - 1) & 0xFF, n: 1, h: lo(a) === 0, cy: null, why: 'low nibble ' + hex(lo(a), 1) + ' borrows only from 0x0' };
+    }
+  }
+
+  function render() {
+    var op = $('alu-op').value, a = parse($('alu-a').value), b = parse($('alu-b').value), c = $('alu-c').checked ? 1 : 0;
+    var unary = op === 'INC' || op === 'DEC';
+    $('alu-b-label').style.visibility = unary ? 'hidden' : 'visible';
+    var o = alu(op, a, b, c);
+    var z = o.z !== undefined ? o.z : o.r === 0;
+    var flags = [['Z', z], ['N', !!o.n], ['H', o.h], ['C', o.cy === null ? !!c : o.cy, o.cy === null]];
+    $('alu-flags').innerHTML = flags.map(function (f) {
+      return '<div class="alu-flag' + (f[1] ? ' on' : '') + (f[2] ? ' same' : '') + '">' + f[0] + ' ' + (f[1] ? 1 : 0) + '</div>';
+    }).join('');
+    var rows = [['A', hex(a) + '  ' + bin(a)]];
+    if (!unary) rows.push(['value', hex(b) + '  ' + bin(b)]);
+    rows.push([op === 'CP' ? 'A kept' : 'result', hex(o.r) + '  ' + bin(o.r)]);
+    if (op === 'CP') rows.push(['A - value', hex((a - b) & 0xFF) + ', only the flags keep it']);
+    rows.push(['H because', o.why]);
+    if (o.cy === null) rows.push(['C', 'INC and DEC leave carry alone']);
+    $('alu-out').innerHTML = rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('');
+  }
+  root.addEventListener('input', render);
+  root.addEventListener('change', render);
+  render();
+})();
+</script>
+</div>

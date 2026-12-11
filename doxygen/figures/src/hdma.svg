@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360" role="img" aria-label="General purpose DMA copies the whole length the moment HDMA5 is written. HBlank DMA copies 16 bytes each time the PPU enters mode 0, one block per visible line, until the length runs out">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="360" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 22</text>
+  <text class="title" x="40" y="66">VRAM DMA, all at once or 16 bytes per HBlank</text>
+
+  <text class="mono" x="150" y="130" text-anchor="end">general</text>
+  <text class="note" x="150" y="148" text-anchor="end">bit 7 = 0</text>
+  <rect class="key" x="170" y="112" width="90" height="40" rx="4"/>
+  <text class="mono" x="215" y="137" text-anchor="middle">all blocks</text>
+  <path class="guide" d="M262,132 L680,132"/>
+  <text class="note" x="470" y="126" text-anchor="middle">the copy finishes inside the write</text>
+  <text class="mono" x="150" y="240" text-anchor="end">HBlank</text>
+  <text class="note" x="150" y="258" text-anchor="end">bit 7 = 1</text>
+  <rect class="info" x="170" y="220" width="14.9123" height="40" rx="0"/>
+  <rect class="box" x="184.912" y="220" width="32.0614" height="40" rx="0"/>
+  <rect class="good" x="216.974" y="220" width="38.0263" height="40" rx="0"/>
+  <rect class="key" x="222.974" y="226" width="22" height="28" rx="3"/>
+  <text class="note" x="212.5" y="286" text-anchor="middle">LY 0</text>
+  <rect class="info" x="255" y="220" width="14.9123" height="40" rx="0"/>
+  <rect class="box" x="269.912" y="220" width="32.0614" height="40" rx="0"/>
+  <rect class="good" x="301.974" y="220" width="38.0263" height="40" rx="0"/>
+  <rect class="key" x="307.974" y="226" width="22" height="28" rx="3"/>
+  <text class="note" x="297.5" y="286" text-anchor="middle">LY 1</text>
+  <rect class="info" x="340" y="220" width="14.9123" height="40" rx="0"/>
+  <rect class="box" x="354.912" y="220" width="32.0614" height="40" rx="0"/>
+  <rect class="good" x="386.974" y="220" width="38.0263" height="40" rx="0"/>
+  <rect class="key" x="392.974" y="226" width="22" height="28" rx="3"/>
+  <text class="note" x="382.5" y="286" text-anchor="middle">LY 2</text>
+  <rect class="info" x="425" y="220" width="14.9123" height="40" rx="0"/>
+  <rect class="box" x="439.912" y="220" width="32.0614" height="40" rx="0"/>
+  <rect class="good" x="471.974" y="220" width="38.0263" height="40" rx="0"/>
+  <rect class="key" x="477.974" y="226" width="22" height="28" rx="3"/>
+  <text class="note" x="467.5" y="286" text-anchor="middle">LY 3</text>
+  <rect class="info" x="510" y="220" width="14.9123" height="40" rx="0"/>
+  <rect class="box" x="524.912" y="220" width="32.0614" height="40" rx="0"/>
+  <rect class="good" x="556.974" y="220" width="38.0263" height="40" rx="0"/>
+  <rect class="key" x="562.974" y="226" width="22" height="28" rx="3"/>
+  <text class="note" x="552.5" y="286" text-anchor="middle">LY 4</text>
+  <rect class="info" x="595" y="220" width="14.9123" height="40" rx="0"/>
+  <rect class="box" x="609.912" y="220" width="32.0614" height="40" rx="0"/>
+  <rect class="good" x="641.974" y="220" width="38.0263" height="40" rx="0"/>
+  <rect class="key" x="647.974" y="226" width="22" height="28" rx="3"/>
+  <text class="note" x="637.5" y="286" text-anchor="middle">LY 5</text>
+  <text class="acc" x="403.974" y="210" text-anchor="middle">16 bytes</text>
+  <text class="note" x="425" y="326" text-anchor="middle">mode 2, mode 3, then mode 0 with one 16 byte block</text>
+</svg>

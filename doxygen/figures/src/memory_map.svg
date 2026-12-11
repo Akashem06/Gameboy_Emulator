@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="600" viewBox="0 0 720 600" role="img" aria-label="Memory map from 0x0000 to 0xFFFF. ROM bank 0, switchable ROM, VRAM, cartridge RAM, two WRAM blocks, echo RAM, OAM, an unusable gap, IO registers, high RAM and the interrupt enable register, each with the code that owns it">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="600" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 8</text>
+  <text class="title" x="40" y="66">64 KB of addresses, and who answers each one</text>
+
+  <text class="fig" x="150" y="94" text-anchor="end">START</text>
+  <text class="fig" x="330" y="94" text-anchor="middle">REGION</text>
+  <text class="fig" x="500" y="94">HANDLED BY</text>
+  <text class="mono" x="150" y="127" text-anchor="end">0x0000</text>
+  <rect class="alt" x="180" y="104" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="127" text-anchor="middle">ROM bank 0</text>
+  <text class="note" x="500" y="126">Cartridge::readROM</text>
+  <text class="mono" x="150" y="167" text-anchor="end">0x4000</text>
+  <rect class="alt" x="180" y="144" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="167" text-anchor="middle">ROM bank 1 to N</text>
+  <text class="note" x="500" y="166">MBC picks the bank</text>
+  <text class="mono" x="150" y="207" text-anchor="end">0x8000</text>
+  <rect class="box" x="180" y="184" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="207" text-anchor="middle">VRAM</text>
+  <text class="note" x="500" y="206">bank from VBK (CGB)</text>
+  <text class="mono" x="150" y="247" text-anchor="end">0xA000</text>
+  <rect class="alt" x="180" y="224" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="247" text-anchor="middle">Cartridge RAM, RTC</text>
+  <text class="note" x="500" y="246">Cartridge::readRAM</text>
+  <text class="mono" x="150" y="287" text-anchor="end">0xC000</text>
+  <rect class="box" x="180" y="264" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="287" text-anchor="middle">WRAM bank 0</text>
+  <text class="note" x="500" y="286">work_ram</text>
+  <text class="mono" x="150" y="327" text-anchor="end">0xD000</text>
+  <rect class="box" x="180" y="304" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="327" text-anchor="middle">WRAM bank 1</text>
+  <text class="note" x="500" y="326">bank from SVBK (CGB)</text>
+  <text class="mono" x="150" y="367" text-anchor="end">0xE000</text>
+  <rect class="empty" x="180" y="344" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="367" text-anchor="middle">Echo RAM</text>
+  <text class="note" x="500" y="366">mirror of 0xC000</text>
+  <text class="mono" x="150" y="407" text-anchor="end">0xFE00</text>
+  <rect class="box" x="180" y="384" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="407" text-anchor="middle">OAM, 40 sprites</text>
+  <text class="note" x="500" y="406">oam_ram, DMA target</text>
+  <text class="mono" x="150" y="447" text-anchor="end">0xFEA0</text>
+  <rect class="empty" x="180" y="424" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="447" text-anchor="middle">Unusable</text>
+  <text class="note" x="500" y="446">reads 0</text>
+  <text class="mono" x="150" y="487" text-anchor="end">0xFF00</text>
+  <rect class="key" x="180" y="464" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="487" text-anchor="middle">IO registers</text>
+  <text class="note" x="500" y="486">read_io, write_io</text>
+  <text class="mono" x="150" y="527" text-anchor="end">0xFF80</text>
+  <rect class="box" x="180" y="504" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="527" text-anchor="middle">High RAM</text>
+  <text class="note" x="500" y="526">high_ram</text>
+  <text class="mono" x="150" y="567" text-anchor="end">0xFFFF</text>
+  <rect class="key" x="180" y="544" width="300" height="34" rx="8"/>
+  <text class="name" x="330" y="567" text-anchor="middle">IE register</text>
+  <text class="note" x="500" y="566">CPU IE</text>
+</svg>

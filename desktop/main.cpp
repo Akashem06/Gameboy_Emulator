@@ -10,6 +10,7 @@
 /* Standard library Headers */
 #include <SDL.h>  // Renames main to SDL_main on Windows
 
+#include <cstdlib>
 #include <cstring>
 #include <string>
 
@@ -19,6 +20,7 @@
 
 /* Intra-component Headers */
 #include "desktop_app.hpp"
+#include "link_session.hpp"
 
 /* Defaults, command line flags override them */
 static Config gameboy_config = {
@@ -30,7 +32,20 @@ static Config gameboy_config = {
   false,  // mute
 };
 
-static bool resume = true; /**< Cleared by --no-resume */
+static bool resume = true;                        /**< Cleared by --no-resume */
+static bool link_host = false;                    /**< --link-host, wait for another emulator to link */
+static std::string link_join;                     /**< --link-join address, empty unless joining */
+static u16 link_port = LinkSession::DEFAULT_PORT; /**< Port from --link-host or address:port */
+
+/* "host:port" or a bare host, a bad port keeps the default */
+static void s_split_address(const std::string &text) {
+  size_t colon = text.rfind(':');
+  link_join = text.substr(0U, colon);
+  if (colon != std::string::npos) {
+    int port = atoi(text.c_str() + colon + 1U);
+    link_port = port > 0 && port < 65536 ? static_cast<u16>(port) : link_port;
+  }
+}
 
 /* The first argument that isn't a flag is the ROM, so dragging a ROM onto the exe works */
 static std::string parse_args(int argc, char **argv, Config &cfg) {
@@ -50,6 +65,13 @@ static std::string parse_args(int argc, char **argv, Config &cfg) {
       cfg.mute = true;
     } else if (strcmp(argv[i], "--no-resume") == 0) {
       resume = false;
+    } else if (strcmp(argv[i], "--link-host") == 0) {
+      link_host = true;
+      if (i + 1 < argc && atoi(argv[i + 1]) > 0) {
+        link_port = static_cast<u16>(atoi(argv[++i]));
+      }
+    } else if (strcmp(argv[i], "--link-join") == 0 && i + 1 < argc) {
+      s_split_address(argv[++i]);
     } else if (rom_path.empty() && strncmp(argv[i], "--", 2U) != 0) {
       rom_path = argv[i];
     }
@@ -78,5 +100,10 @@ int main(int argc, char **argv) {
   }
 
   DesktopApp app(&gameboy_config);
+  if (link_host) {
+    app.host_link(link_port);
+  } else if (!link_join.empty()) {
+    app.join_link(link_join, link_port);
+  }
   return app.run(rom_path, resume);
 }

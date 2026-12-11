@@ -62,10 +62,14 @@ target_link_libraries(imgui PUBLIC SDL2::SDL2)
 add_executable(gameboy_emulator
   desktop/main.cpp
   desktop/desktop_app.cpp
+  desktop/desktop_console.cpp
   desktop/desktop_files.cpp
+  desktop/link_session.cpp
   desktop/menu_bar.cpp
+  desktop/net_link.cpp
   desktop/sdl_ui.cpp
   desktop/settings.cpp
+  desktop/tcp_socket.cpp
 )
 target_include_directories(gameboy_emulator PRIVATE desktop)
 target_compile_options(gameboy_emulator PRIVATE ${WARNINGS})
@@ -91,6 +95,7 @@ if(WIN32)
   target_link_options(gameboy_emulator PRIVATE -static-libgcc -static-libstdc++)
   # Win7 API floor, SDL.h otherwise drops it to Server 2003 and hides the condvars <mutex> needs
   target_compile_definitions(gameboy_emulator PRIVATE _WIN32_WINNT=0x0601)
+  target_link_libraries(gameboy_emulator PRIVATE ws2_32)
   add_custom_command(TARGET gameboy_emulator POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:gameboy_emulator> $<TARGET_FILE_DIR:gameboy_emulator>
     COMMAND_EXPAND_LISTS
@@ -112,6 +117,18 @@ endif()
 add_executable(state_check tools/state_check.cpp)
 target_link_libraries(state_check PRIVATE gb_core)
 
+# Link cable checks, in one process and over TCP, see tools/link_check.cpp and tools/net_link_check.cpp
+add_executable(link_check tools/link_check.cpp)
+target_link_libraries(link_check PRIVATE gb_core)
+add_executable(net_link_check tools/net_link_check.cpp desktop/link_session.cpp desktop/net_link.cpp desktop/tcp_socket.cpp)
+target_include_directories(net_link_check PRIVATE desktop)
+target_compile_options(net_link_check PRIVATE ${WARNINGS})
+target_link_libraries(net_link_check PRIVATE gb_core)
+if(WIN32)
+  target_compile_definitions(net_link_check PRIVATE _WIN32_WINNT=0x0601)
+  target_link_libraries(net_link_check PRIVATE ws2_32)
+endif()
+
 ############################### Custom targets ###############################
 # Only the project's own sources, by absolute path, so it is safe from any build directory
 set(FORMAT_GLOBS "")
@@ -124,6 +141,18 @@ add_custom_target(format
     COMMAND clang-format -i -style=file ${FORMAT_SOURCES}
     COMMENT "Formatting source files..."
 )
+
+# "How it works" site, writes doxygen/figures/site and doxygen/html in the source tree, see doxygen/Doxyfile
+find_package(Doxygen QUIET)
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(DOXYGEN_FOUND AND Python3_FOUND)
+  add_custom_target(docs
+      COMMAND Python3::Interpreter doxygen/figures/render_figures.py
+      COMMAND Doxygen::doxygen doxygen/Doxyfile
+      WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+      COMMENT "Building the documentation site into doxygen/html..."
+  )
+endif()
 
 ################################## Testing ###################################
 if(CMAKE_CROSSCOMPILING)
@@ -160,3 +189,7 @@ foreach(STATE_ROM "${CMAKE_SOURCE_DIR}/web/roms/libbet.gb" "${BLARGG_TEST_ROM_DI
     add_test(NAME "state_${STATE_NAME}" COMMAND state_check "${STATE_ROM}")
     set_tests_properties("state_${STATE_NAME}" PROPERTIES PASS_REGULAR_EXPRESSION "Passed" TIMEOUT 120)
 endforeach()
+
+add_test(NAME link_cable COMMAND link_check "${CMAKE_SOURCE_DIR}/web/roms/libbet.gb")
+add_test(NAME net_link_cable COMMAND net_link_check "${CMAKE_SOURCE_DIR}/web/roms/libbet.gb")
+set_tests_properties(link_cable PROPERTIES PASS_REGULAR_EXPRESSION "Passed" TIMEOUT 60)

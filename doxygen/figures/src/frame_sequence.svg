@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="540" viewBox="0 0 720 540" role="img" aria-label="Sequence of one frame. The frontend calls run_frame. Gameboy step asks the CPU for one instruction, then ticks the timer, PPU, APU and cartridge with the elapsed time, looping until the PPU reports a finished frame. The frontend then reads the framebuffer, drains audio samples and polls input">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="540" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 4</text>
+  <text class="title" x="40" y="66">One frame, call by call</text>
+
+  <rect class="box" x="45" y="92" width="130" height="40" rx="8"/>
+  <text class="name" x="110" y="118" text-anchor="middle">Frontend</text>
+  <path class="guide" d="M110,134 L110,470"/>
+  <rect class="key" x="235" y="92" width="130" height="40" rx="8"/>
+  <text class="name" x="300" y="118" text-anchor="middle">Gameboy</text>
+  <path class="guide" d="M300,134 L300,470"/>
+  <rect class="box" x="405" y="92" width="130" height="40" rx="8"/>
+  <text class="name" x="470" y="118" text-anchor="middle">CPU</text>
+  <path class="guide" d="M470,134 L470,470"/>
+  <rect class="box" x="555" y="92" width="130" height="40" rx="8"/>
+  <text class="name" x="620" y="118" text-anchor="middle">Components</text>
+  <path class="guide" d="M620,134 L620,470"/>
+  <rect class="empty" x="200" y="172" width="480" height="168" rx="6"/>
+  <text class="call" x="212" y="190">loop until frame ready, or 70224 T-cycles</text>
+  <path class="data" d="M110,160 L296,160" marker-end="url(#head-data)"/>
+  <text class="mono" x="122" y="152">run_frame()</text>
+  <path class="data" d="M300,220 L466,220" marker-end="url(#head-data)"/>
+  <text class="mono" x="312" y="212">step()</text>
+  <path class="ctrl" d="M470,250 L304,250" marker-end="url(#head-ctrl)"/>
+  <text class="mono" x="312" y="242">M-cycles</text>
+  <path class="data" d="M300,285 L616,285" marker-end="url(#head-data)"/>
+  <text class="mono" x="312" y="277">tick(cycles)</text>
+  <path class="ctrl" d="M620,322 L304,322" marker-end="url(#head-ctrl)"/>
+  <text class="mono" x="312" y="314">take_frame_ready()</text>
+  <path class="ctrl" d="M300,368 L114,368" marker-end="url(#head-ctrl)"/>
+  <text class="mono" x="122" y="360">M-cycles run</text>
+  <path class="data" d="M110,410 L616,410" marker-end="url(#head-data)"/>
+  <text class="mono" x="122" y="402">get_framebuffer()</text>
+  <path class="data" d="M110,448 L616,448" marker-end="url(#head-data)"/>
+  <text class="mono" x="122" y="440">drain APU samples</text>
+  <text class="note" x="40" y="500">then poll input and sleep to the next frame, 59.73 per second</text>
+</svg>

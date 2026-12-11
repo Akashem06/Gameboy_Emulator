@@ -90,6 +90,7 @@ u32 Gameboy::step() {
   ppu.tick(clocks);
   apu.tick(clocks);
   cartridge.tick(clocks);
+  serial.tick(clocks);
   ticks += cycles;
 
   if (config->exit_on_infinite_jr && is_infinite_jr(pc_before)) {

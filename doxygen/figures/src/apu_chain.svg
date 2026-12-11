@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-label="Four channels feed DACs, then NR51 routes each to left and right, NR50 scales each side, the level is averaged over each output sample at 48 kHz, a high pass filter removes the DC offset and the samples land in a buffer. The frame sequencer at 512 Hz clocks length, sweep and envelope">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="520" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 13</text>
+  <text class="title" x="40" y="66">Four channels, one stereo stream</text>
+
+  <rect class="box" x="50" y="100" width="196" height="60" rx="8"/>
+  <text class="name" x="148" y="127" text-anchor="middle">Square 1</text>
+  <text class="note" x="148" y="147" text-anchor="middle">duty, sweep, envelope</text>
+  <path class="data" d="M248,130 L262,130" marker-end="url(#head-data)"/>
+  <path class="ctrl" d="M26,130 L46,130" marker-end="url(#head-ctrl)"/>
+  <rect class="box" x="50" y="174" width="196" height="60" rx="8"/>
+  <text class="name" x="148" y="201" text-anchor="middle">Square 2</text>
+  <text class="note" x="148" y="221" text-anchor="middle">duty, envelope</text>
+  <path class="data" d="M248,204 L262,204" marker-end="url(#head-data)"/>
+  <path class="ctrl" d="M26,204 L46,204" marker-end="url(#head-ctrl)"/>
+  <rect class="box" x="50" y="248" width="196" height="60" rx="8"/>
+  <text class="name" x="148" y="275" text-anchor="middle">Wave</text>
+  <text class="note" x="148" y="295" text-anchor="middle">32 x 4 bit samples</text>
+  <path class="data" d="M248,278 L262,278" marker-end="url(#head-data)"/>
+  <path class="ctrl" d="M26,278 L46,278" marker-end="url(#head-ctrl)"/>
+  <rect class="box" x="50" y="322" width="196" height="60" rx="8"/>
+  <text class="name" x="148" y="349" text-anchor="middle">Noise</text>
+  <text class="note" x="148" y="369" text-anchor="middle">15 bit LFSR, envelope</text>
+  <path class="data" d="M248,352 L262,352" marker-end="url(#head-data)"/>
+  <path class="ctrl" d="M26,352 L46,352" marker-end="url(#head-ctrl)"/>
+  <rect class="box" x="266" y="100" width="100" height="282" rx="8"/>
+  <text class="name" x="316" y="236" text-anchor="middle">DAC</text>
+  <text class="note" x="316" y="256" text-anchor="middle">0..15</text>
+  <text class="note" x="316" y="272" text-anchor="middle">to +1..-1</text>
+  <rect class="box" x="410" y="100" width="270" height="58" rx="8"/>
+  <text class="name" x="545" y="126" text-anchor="middle">NR51 panning</text>
+  <text class="note" x="545" y="146" text-anchor="middle">each channel to L, R</text>
+  <rect class="box" x="410" y="178" width="270" height="58" rx="8"/>
+  <text class="name" x="545" y="204" text-anchor="middle">NR50 volume</text>
+  <text class="note" x="545" y="224" text-anchor="middle">(vol + 1) / 8 per side</text>
+  <path class="data" d="M545,160 L545,174" marker-end="url(#head-data)"/>
+  <rect class="box" x="410" y="256" width="270" height="58" rx="8"/>
+  <text class="name" x="545" y="282" text-anchor="middle">Average</text>
+  <text class="note" x="545" y="302" text-anchor="middle">over each 87.4 T-cycles</text>
+  <path class="data" d="M545,238 L545,252" marker-end="url(#head-data)"/>
+  <rect class="box" x="410" y="334" width="270" height="58" rx="8"/>
+  <text class="name" x="545" y="360" text-anchor="middle">High pass</text>
+  <text class="note" x="545" y="380" text-anchor="middle">output capacitor</text>
+  <path class="data" d="M545,316 L545,330" marker-end="url(#head-data)"/>
+  <rect class="key" x="410" y="412" width="270" height="58" rx="8"/>
+  <text class="name" x="545" y="438" text-anchor="middle">Sample buffer</text>
+  <text class="note" x="545" y="458" text-anchor="middle">float stereo, 48 kHz</text>
+  <path class="data" d="M545,394 L545,408" marker-end="url(#head-data)"/>
+  <path class="data" d="M368,129 L406,129" marker-end="url(#head-data)"/>
+  <rect class="alt" x="50" y="410" width="316" height="60" rx="8"/>
+  <text class="name" x="208" y="437" text-anchor="middle">Frame sequencer, 512 Hz</text>
+  <text class="note" x="208" y="457" text-anchor="middle">length, sweep, envelope</text>
+  <path class="ctrl" d="M48,440 L26,440 L26,130"/>
+  <text class="note" x="545" y="500" text-anchor="middle">frontends drain it once per frame</text>
+</svg>

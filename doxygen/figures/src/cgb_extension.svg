@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="560" viewBox="0 0 720 560" role="img" aria-label="Each Game Boy part on the left with what the Game Boy Color adds on the right. Double speed on the same CPU, a second VRAM bank for attributes and tiles, seven switchable WRAM banks, palette RAM with 15 bit colour, VRAM DMA, a colour framebuffer, and a header flag that turns it all on">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="560" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 19</text>
+  <text class="title" x="40" y="66">The Color is the same machine with more of it</text>
+
+  <text class="fig" x="165" y="100" text-anchor="middle">GAME BOY, KEPT AS IS</text>
+  <text class="fig" x="505" y="100" text-anchor="middle">GAME BOY COLOR ADDS</text>
+  <rect class="box" x="40" y="112" width="250" height="50" rx="8"/>
+  <text class="name" x="165" y="143" text-anchor="middle">SM83 CPU, 4.19 MHz</text>
+  <rect class="alt" x="340" y="112" width="340" height="50" rx="8"/>
+  <text class="name" x="510" y="134" text-anchor="middle">Double speed, 8.39 MHz</text>
+  <text class="note" x="510" y="154" text-anchor="middle">KEY1 then STOP</text>
+  <path class="data" d="M292,137 L336,137" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="174" width="250" height="50" rx="8"/>
+  <text class="name" x="165" y="205" text-anchor="middle">VRAM, 8 KB</text>
+  <rect class="alt" x="340" y="174" width="340" height="50" rx="8"/>
+  <text class="name" x="510" y="196" text-anchor="middle">Second 8 KB bank</text>
+  <text class="note" x="510" y="216" text-anchor="middle">VBK, attributes and tiles</text>
+  <path class="data" d="M292,199 L336,199" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="236" width="250" height="50" rx="8"/>
+  <text class="name" x="165" y="267" text-anchor="middle">WRAM, 8 KB</text>
+  <rect class="alt" x="340" y="236" width="340" height="50" rx="8"/>
+  <text class="name" x="510" y="258" text-anchor="middle">Banks 1 to 7 at 0xD000</text>
+  <text class="note" x="510" y="278" text-anchor="middle">SVBK</text>
+  <path class="data" d="M292,261 L336,261" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="298" width="250" height="50" rx="8"/>
+  <text class="name" x="165" y="329" text-anchor="middle">BGP, OBP0, OBP1 shades</text>
+  <rect class="alt" x="340" y="298" width="340" height="50" rx="8"/>
+  <text class="name" x="510" y="320" text-anchor="middle">Palette RAM, 2 x 64 bytes</text>
+  <text class="note" x="510" y="340" text-anchor="middle">BCPS/BCPD, OCPS/OCPD</text>
+  <path class="data" d="M292,323 L336,323" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="360" width="250" height="50" rx="8"/>
+  <text class="name" x="165" y="391" text-anchor="middle">OAM DMA, 160 bytes</text>
+  <rect class="alt" x="340" y="360" width="340" height="50" rx="8"/>
+  <text class="name" x="510" y="382" text-anchor="middle">VRAM DMA</text>
+  <text class="note" x="510" y="402" text-anchor="middle">HDMA1 to HDMA5</text>
+  <path class="data" d="M292,385 L336,385" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="422" width="250" height="50" rx="8"/>
+  <text class="name" x="165" y="453" text-anchor="middle">2 bit shade per pixel</text>
+  <rect class="alt" x="340" y="422" width="340" height="50" rx="8"/>
+  <text class="name" x="510" y="444" text-anchor="middle">15 bit RGB per pixel</text>
+  <text class="note" x="510" y="464" text-anchor="middle">Framebuffer::to_rgb()</text>
+  <path class="data" d="M292,447 L336,447" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="484" width="250" height="50" rx="8"/>
+  <text class="name" x="165" y="515" text-anchor="middle">Header byte 0x143 ignored</text>
+  <rect class="key" x="340" y="484" width="340" height="50" rx="8"/>
+  <text class="name" x="510" y="506" text-anchor="middle">0x80 or 0xC0 turns it on</text>
+  <text class="note" x="510" y="526" text-anchor="middle">DMG carts stay DMG</text>
+  <path class="data" d="M292,509 L336,509" marker-end="url(#head-data)"/>
+</svg>

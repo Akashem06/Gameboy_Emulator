@@ -10,6 +10,7 @@
  ************************************************************************************************/
 
 /* Standard library Headers */
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -145,8 +146,9 @@ class SDLUI {
 
   /**
    * @brief   Sleep until the next frame is due, about 59.7 fps, skipped while fast-forwarding
+   * @param   idle Given the milliseconds left, spends them on other work first, the rest is slept
    */
-  void wait_for_next_frame();
+  void wait_for_next_frame(const std::function<void(u32)> &idle = nullptr);
 };
 
 /** @} */

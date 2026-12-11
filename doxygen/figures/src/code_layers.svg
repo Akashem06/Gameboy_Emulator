@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="430" viewBox="0 0 720 430" role="img" aria-label="Four frontends, desktop, browser, Windows and the test tools, sit on top of one static library called gb_core. They only call a handful of Gameboy methods">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="430" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 2</text>
+  <text class="title" x="40" y="66">One platform free core, four ways to run it</text>
+
+  <rect class="box" x="40" y="100" width="152" height="76" rx="8"/>
+  <text class="name" x="116" y="135" text-anchor="middle">Desktop</text>
+  <text class="note" x="116" y="155" text-anchor="middle">SDL2, Dear ImGui</text>
+  <path class="data" d="M116,178 L116,244" marker-end="url(#head-data)"/>
+  <rect class="alt" x="202" y="100" width="152" height="76" rx="8"/>
+  <text class="name" x="278" y="135" text-anchor="middle">Browser</text>
+  <text class="note" x="278" y="155" text-anchor="middle">WebAssembly, JS</text>
+  <path class="data" d="M278,178 L278,244" marker-end="url(#head-data)"/>
+  <rect class="box" x="364" y="100" width="152" height="76" rx="8"/>
+  <text class="name" x="440" y="135" text-anchor="middle">Windows exe</text>
+  <text class="note" x="440" y="155" text-anchor="middle">MinGW, same code</text>
+  <path class="data" d="M440,178 L440,244" marker-end="url(#head-data)"/>
+  <rect class="box" x="526" y="100" width="152" height="76" rx="8"/>
+  <text class="name" x="602" y="135" text-anchor="middle">Tools</text>
+  <text class="note" x="602" y="155" text-anchor="middle">game_run, checks</text>
+  <path class="data" d="M602,178 L602,244" marker-end="url(#head-data)"/>
+  <rect class="key" x="40" y="250" width="640" height="150" rx="8"/>
+  <text class="name" x="360" y="280" text-anchor="middle">gb_core, a static library with no SDL, no files, no clock</text>
+  <text class="acc" x="360" y="304" text-anchor="middle">load_rom()  run_frame()  get_framebuffer()  get_apu()  get_input()  save_state()</text>
+  <rect class="box" x="56" y="330" width="50" height="40" rx="8"/>
+  <text class="mono" x="81" y="355" text-anchor="middle">lib</text>
+  <rect class="box" x="118" y="330" width="50" height="40" rx="8"/>
+  <text class="mono" x="143" y="355" text-anchor="middle">cpu</text>
+  <rect class="box" x="180" y="330" width="50" height="40" rx="8"/>
+  <text class="mono" x="205" y="355" text-anchor="middle">mem</text>
+  <rect class="box" x="242" y="330" width="90" height="40" rx="8"/>
+  <text class="mono" x="287" y="355" text-anchor="middle">cartridge</text>
+  <rect class="box" x="344" y="330" width="62" height="40" rx="8"/>
+  <text class="mono" x="375" y="355" text-anchor="middle">video</text>
+  <rect class="box" x="418" y="330" width="62" height="40" rx="8"/>
+  <text class="mono" x="449" y="355" text-anchor="middle">audio</text>
+  <rect class="box" x="492" y="330" width="98" height="40" rx="8"/>
+  <text class="mono" x="541" y="355" text-anchor="middle">peripheral</text>
+  <rect class="box" x="602" y="330" width="62" height="40" rx="8"/>
+  <text class="mono" x="633" y="355" text-anchor="middle">utils</text>
+</svg>

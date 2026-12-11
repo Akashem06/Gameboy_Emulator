@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" role="img" aria-label="The CPU sees 0x0000 to 0x3FFF as ROM bank 0 and 0x4000 to 0x7FFF as a switchable bank. Writes to ROM addresses never change ROM, they land in MBC registers, which pick the bank number">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="420" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 17</text>
+  <text class="title" x="40" y="66">Writes to ROM set the bank, reads come from it</text>
+
+  <rect class="box" x="40" y="110" width="160" height="120" rx="8"/>
+  <text class="name" x="120" y="167" text-anchor="middle">Bank 0</text>
+  <text class="note" x="120" y="187" text-anchor="middle">0x0000 to 0x3FFF</text>
+  <rect class="key" x="40" y="240" width="160" height="120" rx="8"/>
+  <text class="name" x="120" y="297" text-anchor="middle">Bank N</text>
+  <text class="note" x="120" y="317" text-anchor="middle">0x4000 to 0x7FFF</text>
+  <text class="note" x="120" y="390" text-anchor="middle">what the CPU sees</text>
+  <rect class="box" x="290" y="110" width="110" height="28" rx="8"/>
+  <text class="mono" x="345" y="130" text-anchor="middle">bank 0</text>
+  <rect class="box" x="290" y="142" width="110" height="28" rx="8"/>
+  <text class="mono" x="345" y="162" text-anchor="middle">bank 1</text>
+  <rect class="box" x="290" y="174" width="110" height="28" rx="8"/>
+  <text class="mono" x="345" y="194" text-anchor="middle">bank 2</text>
+  <rect class="box" x="290" y="206" width="110" height="28" rx="8"/>
+  <text class="mono" x="345" y="226" text-anchor="middle">bank 3</text>
+  <rect class="box" x="290" y="238" width="110" height="28" rx="8"/>
+  <text class="mono" x="345" y="258" text-anchor="middle">bank 4</text>
+  <rect class="key" x="290" y="270" width="110" height="28" rx="8"/>
+  <text class="mono" x="345" y="290" text-anchor="middle">bank 5</text>
+  <rect class="box" x="290" y="302" width="110" height="28" rx="8"/>
+  <text class="mono" x="345" y="322" text-anchor="middle">bank 6</text>
+  <rect class="box" x="290" y="334" width="110" height="28" rx="8"/>
+  <text class="mono" x="345" y="354" text-anchor="middle">bank 127</text>
+  <text class="note" x="345" y="390" text-anchor="middle">ROM chip</text>
+  <path class="data" d="M202,170 L286,124" marker-end="url(#head-data)"/>
+  <path class="data" d="M202,300 L286,274" marker-end="url(#head-data)"/>
+  <rect class="alt" x="480" y="110" width="200" height="56" rx="8"/>
+  <text class="name" x="580" y="135" text-anchor="middle">RAM enable</text>
+  <text class="note" x="580" y="155" text-anchor="middle">0x0000 to 0x1FFF</text>
+  <rect class="alt" x="480" y="178" width="200" height="56" rx="8"/>
+  <text class="name" x="580" y="203" text-anchor="middle">ROM bank</text>
+  <text class="note" x="580" y="223" text-anchor="middle">0x2000 to 0x3FFF</text>
+  <rect class="alt" x="480" y="246" width="200" height="56" rx="8"/>
+  <text class="name" x="580" y="271" text-anchor="middle">RAM bank, RTC</text>
+  <text class="note" x="580" y="291" text-anchor="middle">0x4000 to 0x5FFF</text>
+  <rect class="alt" x="480" y="314" width="200" height="56" rx="8"/>
+  <text class="name" x="580" y="339" text-anchor="middle">Mode, latch</text>
+  <text class="note" x="580" y="359" text-anchor="middle">0x6000 to 0x7FFF</text>
+  <path class="ctrl" d="M478,206 L440,206 L440,274 L404,274" marker-end="url(#head-ctrl)"/>
+  <text class="note" x="580" y="396" text-anchor="middle">MBC registers</text>
+</svg>

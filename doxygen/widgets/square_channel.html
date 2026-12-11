@@ -1,0 +1,112 @@
+<!--
+  @file   square_channel.html
+
+  @brief  Interactive square channel for the audio page, pulled in with \htmlinclude
+
+  @date   2026-12-10
+  @author Aryan Kashem
+
+  @details Same model as SquareChannel in audio/channels.cpp. Duty patterns 0x80, 0x81, 0xE1, 0x7E read low bit first,
+           one duty step every (2048 - frequency) * 4 T-cycles, envelope clocked at 64 Hz by the frame sequencer, DAC
+           output 1 - level / 7.5. Play renders one second through the same rules into an AudioBuffer
+-->
+<div class="gw" id="gw-sq">
+<style>
+  #gw-sq canvas { border: 1px solid var(--line); width: 100%; max-width: 684px; height: auto; }
+  #gw-sq input[type="range"] { width: 160px; }
+</style>
+<div class="gw-kicker">Try it, square channel 2</div>
+<div class="gw-row">
+  <label>duty <select id="sq-duty"><option value="0">12.5%</option><option value="1">25%</option><option value="2" selected>50%</option><option value="3">75%</option></select></label>
+  <label>frequency <input type="range" id="sq-freq" min="0" max="2047" value="1750"/> <output id="sq-freq-out"></output></label>
+</div>
+<div class="gw-row">
+  <label>volume <input type="range" id="sq-vol" min="0" max="15" value="15"/> <output id="sq-vol-out"></output></label>
+  <label>envelope <select id="sq-dir"><option value="0">down</option><option value="1">up</option></select></label>
+  <label>period <input type="range" id="sq-period" min="0" max="7" value="3"/> <output id="sq-period-out"></output></label>
+  <button type="button" id="sq-play">Play 1 s</button>
+</div>
+<canvas id="sq-canvas" width="684" height="240"></canvas>
+<dl class="gw-readout" id="sq-out"></dl>
+<script>
+(function () {
+  var root = document.getElementById('gw-sq');
+  var $ = function (id) { return root.querySelector('#' + id); };
+  var canvas = $('sq-canvas'), ctx = canvas.getContext('2d');
+  var DUTY = [0x80, 0x81, 0xE1, 0x7E], CLOCK = 4194304, RATE = 48000;
+
+  function params() {
+    return { duty: +$('sq-duty').value, freq: +$('sq-freq').value, vol: +$('sq-vol').value,
+             up: $('sq-dir').value === '1', period: +$('sq-period').value };
+  }
+  /* Envelope volume after t seconds, one step every period / 64 s, 0 means no change */
+  function volumeAt(p, t) {
+    if (p.period === 0) return p.vol;
+    var steps = Math.floor(t * 64 / p.period);
+    return p.up ? Math.min(15, p.vol + steps) : Math.max(0, p.vol - steps);
+  }
+  /* DAC level at time t, mirrors SquareChannel::output and APU::channel_level */
+  function level(p, t) {
+    var stepClocks = (2048 - p.freq) * 4;
+    var step = Math.floor(t * CLOCK / stepClocks) & 7;
+    var high = (DUTY[p.duty] >> step) & 1;
+    return 1 - (high ? volumeAt(p, t) : 0) / 7.5;
+  }
+
+  function draw() {
+    var p = params(), css = getComputedStyle(root), v = function (n) { return css.getPropertyValue(n).trim(); };
+    $('sq-freq-out').textContent = p.freq;
+    $('sq-vol-out').textContent = p.vol;
+    $('sq-period-out').textContent = p.period;
+    var hz = 131072 / (2048 - p.freq);
+    ctx.fillStyle = v('--paper'); ctx.fillRect(0, 0, 684, 240);
+    ctx.strokeStyle = v('--line');
+    ctx.beginPath(); ctx.moveTo(0, 60); ctx.lineTo(684, 60); ctx.moveTo(0, 120); ctx.lineTo(684, 120); ctx.stroke();
+    ctx.fillStyle = v('--ink-soft'); ctx.font = '13px ' + v('--font-mono');
+    ctx.fillText('four periods of the wave, DAC output', 8, 16);
+    ctx.fillText('envelope volume over one second', 8, 140);
+    /* Top, four waveform periods */
+    var span = 4 / hz;
+    ctx.strokeStyle = v('--accent'); ctx.lineWidth = 2; ctx.beginPath();
+    for (var x = 0; x <= 684; x++) {
+      var y = 60 - level(p, x / 684 * span) * 30;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    /* Bottom, envelope steps */
+    ctx.strokeStyle = v('--highlight'); ctx.beginPath();
+    for (var x2 = 0; x2 <= 684; x2++) {
+      var y2 = 228 - volumeAt(p, x2 / 684) / 15 * 80;
+      x2 === 0 ? ctx.moveTo(x2, y2) : ctx.lineTo(x2, y2);
+    }
+    ctx.stroke(); ctx.lineWidth = 1;
+    $('sq-out').innerHTML =
+      '<dt>tone</dt><dd>131072 / (2048 - ' + p.freq + ') = ' + hz.toFixed(1) + ' Hz</dd>' +
+      '<dt>duty step</dt><dd>every (2048 - ' + p.freq + ') x 4 = ' + ((2048 - p.freq) * 4) + ' T-cycles, 8 steps per period</dd>' +
+      '<dt>pattern</dt><dd>0x' + DUTY[p.duty].toString(16).toUpperCase() + ', steps 0 to 7 read ' +
+        [0, 1, 2, 3, 4, 5, 6, 7].map(function (s) { return (DUTY[p.duty] >> s) & 1; }).join('') + '</dd>' +
+      '<dt>envelope</dt><dd>' + (p.period ? 'one step every ' + p.period + ' / 64 s' : 'period 0 holds the volume') + '</dd>' +
+      '<dt>NR21 to NR24</dt><dd>NR21 = 0x' + (p.duty << 6).toString(16).toUpperCase().padStart(2, '0') + ', NR22 = 0x' +
+        ((p.vol << 4) | (p.up ? 8 : 0) | p.period).toString(16).toUpperCase().padStart(2, '0') + ', NR23 = 0x' +
+        (p.freq & 0xFF).toString(16).toUpperCase().padStart(2, '0') + ', NR24 = 0x' + (0x80 | (p.freq >> 8)).toString(16).toUpperCase() + '</dd>';
+  }
+
+  var audio = null;
+  $('sq-play').addEventListener('click', function () {
+    var p = params();
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    var buf = audio.createBuffer(1, RATE, RATE), data = buf.getChannelData(0), hp = null, out = 0;
+    for (var i = 0; i < RATE; i++) {
+      var s = (p.vol || p.up) ? level(p, i / RATE) : 1;
+      if (hp === null) hp = s;
+      out = s - hp; hp = s - out * 0.996;
+      data[i] = out * 0.15;
+    }
+    var src = audio.createBufferSource(); src.buffer = buf; src.connect(audio.destination); src.start();
+  });
+  root.addEventListener('input', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  draw();
+})();
+</script>
+</div>

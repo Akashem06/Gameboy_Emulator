@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="540" viewBox="0 0 720 540" role="img" aria-label="Desktop loop, DesktopApp::run: take a dropped file, run menu commands, run one frame unless a menu is open, present it, queue audio, autosave, handle events, sleep to the frame time. Browser loop on requestAnimationFrame: add elapsed time to a backlog, run whole frames while the backlog lasts, draw, schedule audio, refresh panels">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="540" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 24</text>
+  <text class="title" x="40" y="66">The same core, paced by SDL or by the browser</text>
+
+  <text class="fig" x="190" y="100" text-anchor="middle">DESKTOP, DesktopApp::run()</text>
+  <text class="fig" x="530" y="100" text-anchor="middle">BROWSER, tick()</text>
+  <rect class="box" x="40" y="112" width="300" height="32" rx="8"/>
+  <text class="mono" x="190" y="134" text-anchor="middle">take_dropped_file()</text>
+  <rect class="box" x="40" y="160" width="300" height="32" rx="8"/>
+  <text class="mono" x="190" y="182" text-anchor="middle">run_commands()</text>
+  <path class="data" d="M316,145 L316,157" marker-end="url(#head-data)"/>
+  <rect class="key" x="40" y="208" width="300" height="32" rx="8"/>
+  <text class="mono" x="190" y="230" text-anchor="middle">run_frame()</text>
+  <path class="data" d="M316,193 L316,205" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="256" width="300" height="32" rx="8"/>
+  <text class="mono" x="190" y="278" text-anchor="middle">present_frame()</text>
+  <path class="data" d="M316,241 L316,253" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="304" width="300" height="32" rx="8"/>
+  <text class="mono" x="190" y="326" text-anchor="middle">play_audio(), SDL queue</text>
+  <path class="data" d="M316,289 L316,301" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="352" width="300" height="32" rx="8"/>
+  <text class="mono" x="190" y="374" text-anchor="middle">autosave()</text>
+  <path class="data" d="M316,337 L316,349" marker-end="url(#head-data)"/>
+  <rect class="box" x="40" y="400" width="300" height="32" rx="8"/>
+  <text class="mono" x="190" y="422" text-anchor="middle">handleEvents()</text>
+  <path class="data" d="M316,385 L316,397" marker-end="url(#head-data)"/>
+  <rect class="alt" x="40" y="448" width="300" height="32" rx="8"/>
+  <text class="mono" x="190" y="470" text-anchor="middle">wait_for_next_frame()</text>
+  <path class="data" d="M316,433 L316,445" marker-end="url(#head-data)"/>
+  <rect class="box" x="380" y="112" width="300" height="32" rx="8"/>
+  <text class="mono" x="530" y="134" text-anchor="middle">backlog += elapsed</text>
+  <rect class="alt" x="380" y="160" width="300" height="32" rx="8"/>
+  <text class="mono" x="530" y="182" text-anchor="middle">while backlog &gt;= 16.74 ms</text>
+  <path class="data" d="M656,145 L656,157" marker-end="url(#head-data)"/>
+  <rect class="key" x="380" y="208" width="300" height="32" rx="8"/>
+  <text class="mono" x="530" y="230" text-anchor="middle">_gb_run_frame()</text>
+  <path class="data" d="M656,193 L656,205" marker-end="url(#head-data)"/>
+  <rect class="box" x="380" y="256" width="300" height="32" rx="8"/>
+  <text class="mono" x="530" y="278" text-anchor="middle">draw(), RGBA from HEAPU8</text>
+  <path class="data" d="M656,241 L656,253" marker-end="url(#head-data)"/>
+  <rect class="box" x="380" y="304" width="300" height="32" rx="8"/>
+  <text class="mono" x="530" y="326" text-anchor="middle">playAudio(), AudioBuffer</text>
+  <path class="data" d="M656,289 L656,301" marker-end="url(#head-data)"/>
+  <rect class="box" x="380" y="352" width="300" height="32" rx="8"/>
+  <text class="mono" x="530" y="374" text-anchor="middle">refreshDebug()</text>
+  <path class="data" d="M656,337 L656,349" marker-end="url(#head-data)"/>
+  <rect class="alt" x="380" y="400" width="300" height="32" rx="8"/>
+  <text class="mono" x="530" y="422" text-anchor="middle">requestAnimationFrame(tick)</text>
+  <path class="data" d="M656,385 L656,397" marker-end="url(#head-data)"/>
+  <path class="ctrl" d="M40,128 L24,128 L24,464 L40,464" marker-start="url(#head-ctrl)"/>
+  <path class="ctrl" d="M680,128 L696,128 L696,416 L680,416" marker-start="url(#head-ctrl)"/>
+  <text class="acc" x="360" y="520" text-anchor="middle">both run whole frames, pacing lives in the frontend</text>
+</svg>

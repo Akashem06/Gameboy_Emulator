@@ -1,0 +1,116 @@
+<!--
+  @file   stat_timeline.html
+
+  @brief  Interactive PPU frame and STAT interrupt explorer for the PPU page, pulled in with \htmlinclude
+
+  @date   2026-12-10
+  @author Aryan Kashem
+
+  @details Same state machine as PPU::step, set_mode, request_mode_interrupt and LCDController::update_status.
+           Mode 2 for 80 dots, mode 3 for 172, mode 0 for 204, VBlank lines 144 to 153. Dots mark every interrupt
+           request the code makes over one frame for the chosen STAT enables and LYC
+-->
+<div class="gw" id="gw-stat">
+<style>
+  #gw-stat canvas { border: 1px solid var(--line); cursor: crosshair; width: 100%; max-width: 684px; height: auto; }
+  #gw-stat .stat-legend span { display: inline-flex; align-items: center; gap: 6px; margin-right: var(--space-2); }
+  #gw-stat .stat-legend i { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--ink-soft); }
+  #gw-stat input[type="number"] { width: 5em; }
+</style>
+<div class="gw-kicker">Try it, one frame of LY and STAT</div>
+<div class="gw-row">
+  <span>STAT enables</span>
+  <label><input type="checkbox" data-bit="3"/> bit 3 HBlank</label>
+  <label><input type="checkbox" data-bit="4"/> bit 4 VBlank</label>
+  <label><input type="checkbox" data-bit="5"/> bit 5 OAM</label>
+  <label><input type="checkbox" data-bit="6" checked/> bit 6 LYC</label>
+  <label>LYC <input type="number" id="stat-lyc" min="0" max="153" value="64"/></label>
+</div>
+<canvas id="stat-canvas" width="684" height="308"></canvas>
+<div class="gw-row stat-legend" id="stat-legend"></div>
+<dl class="gw-readout" id="stat-out"></dl>
+<script>
+(function () {
+  var root = document.getElementById('gw-stat');
+  var $ = function (id) { return root.querySelector('#' + id); };
+  var canvas = $('stat-canvas'), ctx = canvas.getContext('2d');
+  var SX = 1.5, SY = 2, cursor = { ly: 64, dot: 120 };
+
+  function enables() {
+    var v = 0;
+    root.querySelectorAll('input[data-bit]').forEach(function (c) { if (c.checked) v |= 1 << +c.dataset.bit; });
+    return v;
+  }
+  function modeAt(ly, dot) { return ly >= 144 ? 1 : dot < 80 ? 2 : dot < 252 ? 3 : 0; }
+
+  /* Every interrupt request over one frame, in the order the code makes them */
+  function requests(stat, lyc) {
+    var out = [];
+    for (var ly = 0; ly < 154; ly++) {
+      if (ly === lyc && (stat & 0x40)) out.push({ ly: ly, dot: 0, kind: 'LYC' });
+      if (ly < 144) {
+        if (stat & 0x20) out.push({ ly: ly, dot: 0, kind: 'OAM' });
+        if (stat & 0x08) out.push({ ly: ly, dot: 252, kind: 'HBlank' });
+      } else if (ly === 144) {
+        out.push({ ly: ly, dot: 0, kind: 'VBlank IF' });
+        if (stat & 0x10) out.push({ ly: ly, dot: 0, kind: 'VBlank STAT' });
+      }
+    }
+    return out;
+  }
+
+  function draw() {
+    var css = getComputedStyle(root), v = function (n) { return css.getPropertyValue(n).trim(); };
+    var fills = { 2: v('--info'), 3: v('--accent'), 0: v('--good'), 1: v('--highlight') };
+    ctx.fillStyle = v('--paper'); ctx.fillRect(0, 0, 456 * SX, 154 * SY);
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = fills[2]; ctx.fillRect(0, 0, 80 * SX, 144 * SY);
+    ctx.fillStyle = fills[3]; ctx.fillRect(80 * SX, 0, 172 * SX, 144 * SY);
+    ctx.fillStyle = fills[0]; ctx.fillRect(252 * SX, 0, 204 * SX, 144 * SY);
+    ctx.fillStyle = fills[1]; ctx.fillRect(0, 144 * SY, 456 * SX, 10 * SY);
+    ctx.globalAlpha = 1;
+    var stat = enables(), lyc = +$('stat-lyc').value;
+    if (lyc >= 0 && lyc < 154) {
+      ctx.strokeStyle = v('--highlight'); ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(0, lyc * SY + 1); ctx.lineTo(456 * SX, lyc * SY + 1); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    var reqs = requests(stat, lyc), count = { stat: 0 };
+    reqs.forEach(function (r) {
+      ctx.fillStyle = r.kind === 'VBlank IF' ? v('--fail') : v('--accent');
+      ctx.fillRect(r.dot * SX - 2, r.ly * SY - 1, 5, 4);
+      if (r.kind !== 'VBlank IF') count.stat++;
+    });
+    ctx.strokeStyle = v('--ink'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cursor.dot * SX, cursor.ly * SY + 1, 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1;
+
+    var mode = modeAt(cursor.ly, cursor.dot);
+    var coincidence = cursor.ly === lyc ? 1 : 0;
+    var statByte = (stat & 0x78) | (coincidence << 2) | mode;
+    $('stat-out').innerHTML =
+      '<dt>LY, dot</dt><dd>' + cursor.ly + ', ' + cursor.dot + '</dd>' +
+      '<dt>mode</dt><dd>' + mode + ', ' + ['HBlank', 'VBlank', 'OAM scan', 'drawing'][mode] + '</dd>' +
+      '<dt>STAT bits 6 to 0</dt><dd>' + statByte.toString(2).padStart(7, '0') + ' (0x' + statByte.toString(16).toUpperCase().padStart(2, '0') + ')</dd>' +
+      '<dt>VRAM, OAM</dt><dd>' + (mode === 3 ? 'both busy on hardware' : mode === 2 ? 'OAM busy on hardware' : 'free') + '</dd>' +
+      '<dt>STAT requests</dt><dd>' + count.stat + ' per frame, plus 1 VBlank</dd>';
+    $('stat-legend').innerHTML = '<span><i style="opacity:0.4;background:' + fills[2] + '"></i>mode 2</span><span><i style="opacity:0.4;background:' + fills[3] +
+      '"></i>mode 3</span><span><i style="opacity:0.4;background:' + fills[0] + '"></i>mode 0</span><span><i style="opacity:0.4;background:' + fills[1] +
+      '"></i>mode 1</span><span><i style="background:' + v('--accent') + '"></i>STAT request</span><span><i style="background:' +
+      v('--fail') + '"></i>VBlank request</span>';
+  }
+
+  function pick(e) {
+    var r = canvas.getBoundingClientRect();
+    cursor.dot = Math.max(0, Math.min(455, Math.round((e.clientX - r.left) / r.width * 456)));
+    cursor.ly = Math.max(0, Math.min(153, Math.floor((e.clientY - r.top) / r.height * 154)));
+    draw();
+  }
+  canvas.addEventListener('mousemove', function (e) { if (e.buttons) pick(e); });
+  canvas.addEventListener('click', pick);
+  root.addEventListener('input', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  draw();
+})();
+</script>
+</div>

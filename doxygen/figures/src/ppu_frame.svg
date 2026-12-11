@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-label="A frame is 154 lines of 456 dots. Each of the 144 visible lines spends 80 dots in mode 2, 172 in mode 3 and 204 in mode 0. Lines 144 to 153 are VBlank, mode 1. Drawn to scale">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="470" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 9</text>
+  <text class="title" x="40" y="66">154 lines of 456 dots, to scale</text>
+
+  <rect class="info" x="90" y="110" width="103.509" height="261.818" rx="0"/>
+  <text class="mono" x="141.754" y="100" text-anchor="middle">mode 2, OAM scan</text>
+  <rect class="key" x="193.509" y="110" width="222.544" height="261.818" rx="0"/>
+  <text class="mono" x="304.781" y="100" text-anchor="middle">mode 3, draw</text>
+  <rect class="good" x="416.053" y="110" width="263.947" height="261.818" rx="0"/>
+  <text class="mono" x="548.026" y="100" text-anchor="middle">mode 0, HBlank</text>
+  <rect class="alt" x="90" y="371.818" width="590" height="18.1818" rx="0"/>
+  <text class="mono" x="385" y="385.818" text-anchor="middle">mode 1, VBlank, LY 144 to 153</text>
+  <text class="note" x="90" y="412" text-anchor="middle">0</text>
+  <text class="note" x="193.509" y="412" text-anchor="middle">80</text>
+  <text class="note" x="416.053" y="412" text-anchor="middle">252</text>
+  <text class="note" x="680" y="412" text-anchor="middle">456</text>
+  <text class="note" x="385" y="434" text-anchor="middle">dot within the line (T-cycles at normal speed)</text>
+  <text class="note" x="80" y="120" text-anchor="end">LY 0</text>
+  <text class="note" x="80" y="381.818" text-anchor="end">LY 144</text>
+  <text class="call" x="422.053" y="170">render_scanline()</text>
+  <path class="ctrl" d="M420.053,176 L420.053,230"/>
+  <text class="acc" x="360" y="450" text-anchor="middle">70224 dots per frame, 59.73 frames per second</text>
+</svg>

@@ -48,3 +48,16 @@ States > Save state and Load state hold four snapshots per game
 (<game>.slot1.state to slot4). Loading one also brings back the game's save
 memory from that moment, so the next in-game save replaces newer progress.
 F9 undoes a load you didn't mean.
+
+Link play
+---------
+Two copies of the emulator can trade and battle over a link cable, on one PC,
+two PCs on the same network, or over the internet. Under Link, one player
+picks Host a game and the other Join a game with the address and port the
+host's window shows (8765 by default). The host accepts the request. Over the
+internet the host forwards that TCP port on their router and shares their
+public IP address. Windows may ask to let Gameboy.exe through the firewall
+the first time.
+
+To trade between two copies of your own save on one PC, put the ROM and its
+.sav in two folders and open one in each window.

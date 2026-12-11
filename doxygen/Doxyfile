@@ -1,0 +1,111 @@
+# @file   Doxyfile
+#
+#  @brief  Doxygen 1.9.8 config for the "How it works" site
+#
+#  @date   2026-12-10
+#  @author Aryan Kashem
+#
+#  @details Run from the repo root, python3 doxygen/figures/render_figures.py then doxygen doxygen/Doxyfile,
+#           or cmake --build build --target docs. Output is doxygen/html, the Pages workflow serves it at /docs/.
+#           Only settings that differ from the defaults are listed
+
+PROJECT_NAME           = "Gameboy Emulator"
+PROJECT_BRIEF          = "How it works, DMG and CGB in C++17"
+OUTPUT_DIRECTORY       = doxygen/
+CREATE_SUBDIRS         = NO
+
+FULL_PATH_NAMES        = YES
+STRIP_FROM_PATH        = .
+STRIP_FROM_INC_PATH    = lib cpu mem cartridge video audio peripheral utils desktop
+JAVADOC_AUTOBRIEF      = NO
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+TOC_INCLUDE_HEADINGS   = 3
+BUILTIN_STL_SUPPORT    = YES
+DISTRIBUTE_GROUP_DOC   = YES
+CASE_SENSE_NAMES       = YES
+HIDE_SCOPE_NAMES       = NO
+HIDE_COMPOUND_REFERENCE= YES
+SORT_MEMBER_DOCS       = NO
+
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+
+INPUT                  = doxygen/main_page.md \
+                         doxygen/pages \
+                         lib \
+                         cpu \
+                         mem \
+                         cartridge \
+                         video \
+                         audio \
+                         peripheral \
+                         utils \
+                         desktop \
+                         web/web_api.cpp
+FILE_PATTERNS          = *.hpp \
+                         *.cpp \
+                         *.h \
+                         *.md
+RECURSIVE              = YES
+# Generated tables, one tiny function per opcode, and the boot ROM bytes
+EXCLUDE                = cpu/opcode_map.cpp \
+                         cpu/opcode_names.hpp \
+                         cpu/opcode_cycles.hpp \
+                         mem/boot_rom.h \
+                         desktop/sdl_ui_debugger.hpp \
+                         desktop/sdl_ui_debugger.cpp
+EXCLUDE_SYMBOLS        = opcode_?? \
+                         opcode_CB_??
+# The repo writes "@defgroup Name" with the title on the @brief line, this adds the name as the title
+FILTER_PATTERNS        = "*.hpp=sed -E -f doxygen/group_title.sed" \
+                         "*.h=sed -E -f doxygen/group_title.sed"
+FILTER_SOURCE_FILES    = NO
+USE_MDFILE_AS_MAINPAGE = doxygen/main_page.md
+EXAMPLE_PATH           = doxygen/figures/site \
+                         doxygen/widgets
+PREDEFINED             = EMSCRIPTEN_KEEPALIVE=
+
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = NO
+WARN_LOGFILE           = doxygen/warnings.log
+
+SOURCE_BROWSER         = YES
+STRIP_CODE_COMMENTS    = NO
+REFERENCES_LINK_SOURCE = NO
+VERBATIM_HEADERS       = YES
+
+HTML_HEADER            = doxygen/theme/header.html
+HTML_FOOTER            = doxygen/theme/footer.html
+HTML_EXTRA_STYLESHEET  = web/tokens.css \
+                         doxygen/theme/gameboy.css
+HTML_COLORSTYLE        = TOGGLE
+HTML_DYNAMIC_SECTIONS  = YES
+GENERATE_TREEVIEW      = YES
+FULL_SIDEBAR           = NO
+TREEVIEW_WIDTH         = 270
+DISABLE_INDEX          = NO
+SEARCHENGINE           = YES
+USE_MATHJAX            = YES
+MATHJAX_VERSION        = MathJax_3
+MATHJAX_FORMAT         = chtml
+
+GENERATE_LATEX         = NO
+
+HAVE_DOT               = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = NO
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = YES
+INCLUDE_GRAPH          = NO
+INCLUDED_BY_GRAPH      = NO
+CALL_GRAPH             = NO
+CALLER_GRAPH           = NO
+DIRECTORY_GRAPH        = YES
+DOT_GRAPH_MAX_NODES    = 40
+DOT_COMMON_ATTR        = "fontname=Helvetica,fontsize=10"
+DOT_EDGE_ATTR          = "labelfontname=Helvetica,labelfontsize=10"

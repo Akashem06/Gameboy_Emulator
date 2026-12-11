@@ -1,11 +1,12 @@
 # @file   pages.yml
 #
-#  @brief  Build the WebAssembly version and deploy it to GitHub Pages
+#  @brief  Build the WebAssembly version and the documentation site and deploy both to GitHub Pages
 #
 #  @date   2026-12-07
 #  @author Aryan Kashem
 #
-#  @details Needs Settings, Pages, Source set to "GitHub Actions"
+#  @details Needs Settings, Pages, Source set to "GitHub Actions". The docs land at /docs/. ubuntu-24.04 is
+#           pinned so apt's Doxygen matches the 1.9.8 the theme in doxygen/theme was written for
 
 name: Pages
 
@@ -28,7 +29,7 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -44,6 +45,15 @@ jobs:
           source "$HOME/emsdk/emsdk_env.sh"
           emcmake cmake -B build-web -G Ninja
           cmake --build build-web
+
+      - name: Build docs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz
+          doxygen --version
+          python3 doxygen/figures/render_figures.py
+          doxygen doxygen/Doxyfile
+          cp -r doxygen/html build-web/site/docs
 
       - uses: actions/configure-pages@v6
 

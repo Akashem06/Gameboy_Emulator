@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" role="img" aria-label="A save state is a header, magic GBST, format version, ROM hash and CGB flag, followed by every component in a fixed order and the tick count. Loading checks the header, keeps a backup, loads, and restores the backup if anything is short or left over">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="330" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 23</text>
+  <text class="title" x="40" y="66">A save state, in the order it is written</text>
+
+  <rect class="key" x="40" y="100" width="80" height="44" rx="8"/>
+  <text class="mono" x="80" y="127" text-anchor="middle">header</text>
+  <rect class="box" x="120" y="100" width="50" height="44" rx="8"/>
+  <text class="mono" x="145" y="127" text-anchor="middle">CPU</text>
+  <rect class="box" x="170" y="100" width="100" height="44" rx="8"/>
+  <text class="mono" x="220" y="127" text-anchor="middle">memory</text>
+  <rect class="box" x="270" y="100" width="80" height="44" rx="8"/>
+  <text class="mono" x="310" y="127" text-anchor="middle">PPU</text>
+  <rect class="box" x="350" y="100" width="56" height="44" rx="8"/>
+  <text class="mono" x="378" y="127" text-anchor="middle">APU</text>
+  <rect class="box" x="406" y="100" width="58" height="44" rx="8"/>
+  <text class="mono" x="435" y="127" text-anchor="middle">timer</text>
+  <rect class="box" x="464" y="100" width="62" height="44" rx="8"/>
+  <text class="mono" x="495" y="127" text-anchor="middle">serial</text>
+  <rect class="box" x="526" y="100" width="58" height="44" rx="8"/>
+  <text class="mono" x="555" y="127" text-anchor="middle">input</text>
+  <rect class="alt" x="584" y="100" width="52" height="44" rx="8"/>
+  <text class="mono" x="610" y="127" text-anchor="middle">cart</text>
+  <rect class="box" x="636" y="100" width="44" height="44" rx="8"/>
+  <text class="mono" x="658" y="127" text-anchor="middle">ticks</text>
+  <text class="note" x="40" y="166">GBST, v1, hash, cgb</text>
+  <text class="note" x="415" y="166" text-anchor="middle">not to scale, 96 KB DMG, 129 KB CGB</text>
+  <rect class="alt" x="40" y="210" width="148" height="60" rx="8"/>
+  <text class="name" x="114" y="237" text-anchor="middle">Check header</text>
+  <text class="note" x="114" y="257" text-anchor="middle">magic, ROM hash</text>
+  <rect class="box" x="204" y="210" width="148" height="60" rx="8"/>
+  <text class="name" x="278" y="237" text-anchor="middle">Back up</text>
+  <text class="note" x="278" y="257" text-anchor="middle">save_state()</text>
+  <path class="data" d="M189,240 L200,240" marker-end="url(#head-data)"/>
+  <rect class="box" x="368" y="210" width="148" height="60" rx="8"/>
+  <text class="name" x="442" y="237" text-anchor="middle">Load</text>
+  <text class="note" x="442" y="257" text-anchor="middle">every component</text>
+  <path class="data" d="M353,240 L364,240" marker-end="url(#head-data)"/>
+  <rect class="fail" x="532" y="210" width="148" height="60" rx="8"/>
+  <text class="name" x="606" y="237" text-anchor="middle">Short or extra?</text>
+  <text class="note" x="606" y="257" text-anchor="middle">restore backup</text>
+  <path class="data" d="M517,240 L528,240" marker-end="url(#head-data)"/>
+  <text class="acc" x="360" y="304" text-anchor="middle">a refused state leaves the running game untouched</text>
+</svg>

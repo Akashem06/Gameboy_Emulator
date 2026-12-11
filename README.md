@@ -7,6 +7,9 @@ through SDL2 and in the browser through WebAssembly.
 
 **Download for Windows or Linux:** [latest release](https://github.com/Akashem06/Gameboy_Emulator/releases/latest)
 
+**How it works:** https://akashem06.github.io/Gameboy_Emulator/docs/, a guided tour of the Game Boy and Game Boy
+Color hardware and the code that emulates each part, with diagrams and interactive widgets
+
 ## What's emulated
 
 - Sharp LR35902 CPU, every opcode, passing the blargg `cpu_instrs` suite
@@ -42,6 +45,13 @@ Gamepads and touch controls work in the browser.
 The in-game save (Start, then SAVE in Pokemon) goes to `<game>.sav` next to the ROM. On top of that the emulator
 saves a state when you close it and picks up from there next time, `--no-resume` or Restart skips that.
 
+Two emulators can share a link cable over the network, for trades and battles, on one computer, two laptops on
+the same Wi-Fi or across the internet. In the Link menu one player picks Host and the other Join with the host's
+address and port (8765 by default). The host accepts each request, and over the internet forwards that TCP port
+on their router. To trade between two copies of one save on one computer, put the ROM and `.sav` in two folders
+and open one in each window. `--link-host [port]` and `--link-join address[:port]` do the same from the command
+line.
+
 ## Building
 
 Linux or WSL with CMake, Ninja and SDL2 (`sudo apt install cmake ninja-build libsdl2-dev`):
@@ -69,10 +79,17 @@ bash tools/fetch_sdl2_mingw.sh
 cmake -B build-win -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake && cmake --build build-win
 ```
 
+Documentation site, needs Doxygen and Graphviz (`sudo apt install doxygen graphviz`):
+
+```sh
+cmake --build build --target docs   # writes doxygen/html, open doxygen/html/index.html
+```
+
 ## Layout
 
 The emulator core (`cpu/`, `video/`, `audio/`, `mem/`, `cartridge/`, `peripheral/`, `lib/`, `utils/`) builds as a
-platform-free library. `desktop/` is the SDL2 frontend and `web/` is the browser frontend.
+platform-free library. `desktop/` is the SDL2 frontend and `web/` is the browser frontend. `doxygen/` holds the
+documentation site: the pages, the figure sources and the interactive widgets.
 
 ## References
 

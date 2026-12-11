@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="600" viewBox="0 0 720 600" role="img" aria-label="Deciding one pixel. A transparent sprite pixel or a column already claimed by a higher priority sprite leaves the earlier result. Otherwise the sprite claims the column and is drawn unless the background colour is non zero and the sprite's priority bit, or on CGB the tile's priority bit, puts the background in front">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="600" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 12</text>
+  <text class="title" x="40" y="66">Who owns a pixel, sprite or background</text>
+
+  <rect class="alt" x="40" y="100" width="360" height="48" rx="8"/>
+  <text class="name" x="220" y="130" text-anchor="middle">sprite colour index is 0?</text>
+  <rect class="box" x="470" y="100" width="210" height="48" rx="8"/>
+  <text class="name" x="575" y="130" text-anchor="middle">background stays</text>
+  <path class="data" d="M402,124 L466,124" marker-end="url(#head-data)"/>
+  <text class="call" x="435" y="116" text-anchor="middle">yes</text>
+  <path class="data" d="M220,150 L220,176" marker-end="url(#head-data)"/>
+  <text class="note" x="230" y="168">no</text>
+  <rect class="alt" x="40" y="180" width="360" height="48" rx="8"/>
+  <text class="name" x="220" y="210" text-anchor="middle">column already claimed?</text>
+  <rect class="box" x="470" y="180" width="210" height="48" rx="8"/>
+  <text class="name" x="575" y="210" text-anchor="middle">earlier sprite stays</text>
+  <path class="data" d="M402,204 L466,204" marker-end="url(#head-data)"/>
+  <text class="call" x="435" y="196" text-anchor="middle">yes</text>
+  <path class="data" d="M220,230 L220,256" marker-end="url(#head-data)"/>
+  <text class="note" x="230" y="248">no, claim the column</text>
+  <rect class="alt" x="40" y="260" width="360" height="48" rx="8"/>
+  <text class="name" x="220" y="290" text-anchor="middle">background colour index is 0?</text>
+  <rect class="good" x="470" y="260" width="210" height="48" rx="8"/>
+  <text class="name" x="575" y="290" text-anchor="middle">sprite drawn</text>
+  <path class="data" d="M402,284 L466,284" marker-end="url(#head-data)"/>
+  <text class="call" x="435" y="276" text-anchor="middle">yes</text>
+  <path class="data" d="M220,310 L220,336" marker-end="url(#head-data)"/>
+  <text class="note" x="230" y="328">no</text>
+  <rect class="alt" x="40" y="340" width="360" height="48" rx="8"/>
+  <text class="name" x="220" y="370" text-anchor="middle">CGB with LCDC bit 0 clear?</text>
+  <rect class="good" x="470" y="340" width="210" height="48" rx="8"/>
+  <text class="name" x="575" y="370" text-anchor="middle">sprite drawn</text>
+  <path class="data" d="M402,364 L466,364" marker-end="url(#head-data)"/>
+  <text class="call" x="435" y="356" text-anchor="middle">yes</text>
+  <path class="data" d="M220,390 L220,416" marker-end="url(#head-data)"/>
+  <text class="note" x="230" y="408">no</text>
+  <rect class="alt" x="40" y="420" width="360" height="48" rx="8"/>
+  <text class="name" x="220" y="450" text-anchor="middle">OAM bit 7, or CGB tile bit 7?</text>
+  <rect class="box" x="470" y="420" width="210" height="48" rx="8"/>
+  <text class="name" x="575" y="450" text-anchor="middle">background drawn</text>
+  <path class="data" d="M402,444 L466,444" marker-end="url(#head-data)"/>
+  <text class="call" x="435" y="436" text-anchor="middle">yes</text>
+  <path class="data" d="M220,470 L220,500 L575,500 L575,516" marker-end="url(#head-data)"/>
+  <text class="note" x="230" y="492">no</text>
+  <rect class="good" x="470" y="520" width="210" height="48" rx="8"/>
+  <text class="name" x="575" y="550" text-anchor="middle">sprite drawn</text>
+  <text class="note" x="40" y="548">Sprites are tried in priority order,</text>
+  <text class="note" x="40" y="566">DMG by X then OAM, CGB by OAM</text>
+</svg>

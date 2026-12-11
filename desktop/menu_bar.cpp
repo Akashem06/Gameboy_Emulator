@@ -11,6 +11,7 @@
 #include <SDL.h>
 #include <imgui.h>
 
+#include <algorithm>
 #include <string>
 
 /* Inter-component Headers */
@@ -32,6 +33,7 @@ void MenuBar::draw(const MenuModel &model, Settings &settings, std::vector<UiCom
     bar_height = static_cast<int>(ImGui::GetWindowSize().y);
     draw_game_menu(model, settings, commands);
     draw_states_menu(model, settings, commands);
+    draw_link_menu(model, commands);
     if (ImGui::BeginMenu("Controls")) {
       menu_open = true;
       if (ImGui::MenuItem("Configure keys...")) {
@@ -46,6 +48,10 @@ void MenuBar::draw(const MenuModel &model, Settings &settings, std::vector<UiCom
   if (controls_open) {
     draw_controls_window(settings);
   }
+  if (link_open) {
+    draw_link_window(model.link, commands);
+  }
+  draw_link_request(model.link, commands);
 }
 
 void MenuBar::draw_game_menu(const MenuModel &model, const Settings &settings, std::vector<UiCommand> &commands) {
@@ -99,6 +105,113 @@ void MenuBar::draw_states_menu(const MenuModel &model, Settings &settings, std::
     settings_changed = true;
   }
   ImGui::EndMenu();
+}
+
+void MenuBar::draw_link_menu(const MenuModel &model, std::vector<UiCommand> &commands) {
+  if (!ImGui::BeginMenu("Link")) {
+    return;
+  }
+  menu_open = true;
+
+  if (ImGui::MenuItem("Host a game...")) {
+    link_open = true;
+    link_mode = 0;
+  }
+  if (ImGui::MenuItem("Join a game...")) {
+    link_open = true;
+    link_mode = 1;
+  }
+  ImGui::Separator();
+  if (ImGui::MenuItem("Disconnect", nullptr, false, model.link.state != LinkState::Off)) {
+    commands.push_back({ CommandKind::StopLink, 0U });
+  }
+  ImGui::EndMenu();
+}
+
+void MenuBar::draw_link_window(const LinkView &link, std::vector<UiCommand> &commands) {
+  ImGui::SetNextWindowPos(ImVec2(40.0F, 60.0F), ImGuiCond_Appearing);
+  if (!ImGui::Begin("Link cable", &link_open, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse)) {
+    ImGui::End();
+    return;
+  }
+
+  /* Host or join is picked before connecting, and stays fixed until the link ends */
+  ImGui::BeginDisabled(link.state != LinkState::Off);
+  ImGui::RadioButton("Host", &link_mode, 0);
+  ImGui::SameLine();
+  ImGui::RadioButton("Join", &link_mode, 1);
+  ImGui::PushItemWidth(200.0F);
+  if (link_mode == 1) {
+    ImGui::InputTextWithHint("Address", "192.168.1.20", join_address, sizeof(join_address));
+  }
+  ImGui::InputInt("Port", link_mode == 0 ? &host_port : &join_port, 0, 0);
+  ImGui::PopItemWidth();
+  host_port = std::clamp(host_port, 1, 65535);
+  join_port = std::clamp(join_port, 1, 65535);
+  ImGui::EndDisabled();
+
+  ImGui::Separator();
+  ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 360.0F);
+  draw_link_actions(link, commands);
+  ImGui::PopTextWrapPos();
+  ImGui::End();
+}
+
+void MenuBar::draw_link_actions(const LinkView &link, std::vector<UiCommand> &commands) {
+  switch (link.state) {
+    case LinkState::Off:
+      if (link_mode == 0 && ImGui::Button("Start hosting")) {
+        commands.push_back({ CommandKind::HostLink, 0U, "", static_cast<u16>(host_port) });
+      }
+      if (link_mode == 1) {
+        ImGui::BeginDisabled(join_address[0] == '\0');
+        if (ImGui::Button("Connect")) {
+          commands.push_back({ CommandKind::JoinLink, 0U, join_address, static_cast<u16>(join_port) });
+        }
+        ImGui::EndDisabled();
+      }
+      return;
+    case LinkState::Hosting:
+      ImGui::TextWrapped("Waiting for a player. On the same network they join %s, port %u.", link.address.c_str(), link.port);
+      ImGui::TextWrapped("Over the internet, forward TCP port %u on your router to this computer and give them your public IP address.", link.port);
+      break;
+    case LinkState::Incoming:
+      ImGui::TextWrapped("%s wants to link.", link.peer.c_str());
+      break;
+    case LinkState::Connecting:
+      ImGui::TextWrapped("Dialling %s...", link.peer.c_str());
+      break;
+    case LinkState::Handshake:
+      ImGui::TextWrapped("Waiting for %s to accept...", link.peer.c_str());
+      break;
+    case LinkState::Linked:
+      ImGui::TextWrapped("Linked with %s. Start the link from the game's menu on both sides.", link.peer.c_str());
+      break;
+  }
+
+  const char *label = link.state == LinkState::Hosting ? "Stop hosting" : link.state == LinkState::Linked ? "Disconnect" : "Cancel";
+  if (ImGui::Button(label)) {
+    commands.push_back({ CommandKind::StopLink, 0U });
+  }
+}
+
+void MenuBar::draw_link_request(const LinkView &link, std::vector<UiCommand> &commands) {
+  if (link.state != LinkState::Incoming) {
+    return;
+  }
+
+  const ImGuiViewport *view = ImGui::GetMainViewport();
+  ImGui::SetNextWindowPos(view->GetCenter(), ImGuiCond_Always, ImVec2(0.5F, 0.5F));
+  ImGui::Begin("Link request", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+  ImGui::Text("%s wants to link with you.", link.peer.c_str());
+  if (ImGui::Button("Accept")) {
+    commands.push_back({ CommandKind::AcceptLink, 0U });
+  }
+  ImGui::SameLine();
+  if (ImGui::Button("Decline")) {
+    commands.push_back({ CommandKind::RejectLink, 0U });
+  }
+  ImGui::End();
 }
 
 void MenuBar::draw_controls_window(Settings &settings) {

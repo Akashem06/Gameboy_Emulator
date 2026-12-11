@@ -1,0 +1,116 @@
+<!--
+  @file   tile_decoder.html
+
+  @brief  Interactive 2bpp tile decoder for the PPU page, pulled in with \htmlinclude
+
+  @date   2026-12-10
+  @author Aryan Kashem
+
+  @details Same decode as TileRenderer::fetch_pixel, colour index = (high bit << 1) | low bit, shade from BGP two bits
+           per index. Click a pixel to step its colour index and the bytes update. Shades are drawn as the site accent
+           at four strengths so both themes read the same way
+-->
+<div class="gw" id="gw-tile">
+<style>
+  #gw-tile .tile-wrap { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
+  #gw-tile canvas { border: 1px solid var(--line); cursor: pointer; image-rendering: pixelated; }
+  #gw-tile .tile-bytes { display: grid; grid-template-columns: repeat(5, max-content); gap: 2px 12px; }
+  #gw-tile .tile-bytes span.hot { color: var(--accent); }
+  #gw-tile input[type="text"] { width: 100%; max-width: 30em; }
+</style>
+<div class="gw-kicker">Try it, decode a tile</div>
+<div class="gw-row">
+  <label>16 bytes <input type="text" id="tile-hex" spellcheck="false"
+    value="3C 3C 42 7E 81 FF A5 DB 81 FF 99 E7 42 7E 3C 3C"/></label>
+</div>
+<div class="gw-row">
+  <label>BGP <input type="text" id="tile-bgp" value="E4" maxlength="4" spellcheck="false" style="width: 4em"/></label>
+  <button type="button" id="tile-clear">Clear</button>
+  <span class="gw-soft">click a pixel to step its colour index</span>
+</div>
+<div class="tile-wrap">
+  <canvas id="tile-canvas" width="256" height="256"></canvas>
+  <div>
+    <div class="tile-bytes" id="tile-bytes"></div>
+    <dl class="gw-readout" id="tile-out"></dl>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('gw-tile');
+  var $ = function (id) { return root.querySelector('#' + id); };
+  var canvas = $('tile-canvas'), ctx = canvas.getContext('2d'), CELL = 32;
+  var bytes = [], hover = 0;
+
+  function hex(v) { return v.toString(16).toUpperCase().padStart(2, '0'); }
+  function parse() {
+    var parts = $('tile-hex').value.trim().split(/[\s,]+/);
+    bytes = [];
+    for (var i = 0; i < 16; i++) { var v = parseInt(parts[i], 16); bytes.push(isNaN(v) ? 0 : v & 0xFF); }
+  }
+  function index(x, y) {
+    var bit = 7 - x, lo = bytes[y * 2], hi = bytes[y * 2 + 1];
+    return (((hi >> bit) & 1) << 1) | ((lo >> bit) & 1);
+  }
+  function shade(i) { var bgp = parseInt($('tile-bgp').value, 16) || 0; return (bgp >> (i * 2)) & 3; }
+
+  function draw() {
+    var css = getComputedStyle(root);
+    ctx.fillStyle = css.getPropertyValue('--paper').trim();
+    ctx.fillRect(0, 0, 256, 256);
+    for (var y = 0; y < 8; y++) {
+      for (var x = 0; x < 8; x++) {
+        ctx.globalAlpha = shade(index(x, y)) / 3;
+        ctx.fillStyle = css.getPropertyValue('--accent').trim();
+        ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = css.getPropertyValue('--line').trim();
+    for (var k = 1; k < 8; k++) {
+      ctx.beginPath(); ctx.moveTo(k * CELL + 0.5, 0); ctx.lineTo(k * CELL + 0.5, 256); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, k * CELL + 0.5); ctx.lineTo(256, k * CELL + 0.5); ctx.stroke();
+    }
+    ctx.strokeStyle = css.getPropertyValue('--highlight').trim();
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, hover * CELL + 1, 254, CELL - 2);
+    ctx.lineWidth = 1;
+    readout();
+  }
+
+  function readout() {
+    var html = '<span class="gw-soft">row</span><span class="gw-soft">byte 0</span><span class="gw-soft">byte 1</span><span class="gw-soft">index</span><span class="gw-soft">address</span>';
+    for (var y = 0; y < 8; y++) {
+      var cls = y === hover ? ' class="hot"' : '', idx = '';
+      for (var x = 0; x < 8; x++) idx += index(x, y);
+      html += '<span' + cls + '>' + y + '</span><span' + cls + '>' + hex(bytes[y * 2]) + '</span><span' + cls + '>' +
+        hex(bytes[y * 2 + 1]) + '</span><span' + cls + '>' + idx + '</span><span' + cls + '>tile + ' + (y * 2) + '</span>';
+    }
+    $('tile-bytes').innerHTML = html;
+    var lo = bytes[hover * 2], hi = bytes[hover * 2 + 1];
+    $('tile-out').innerHTML = '<dt>low plane</dt><dd>' + lo.toString(2).padStart(8, '0') + '</dd>' +
+      '<dt>high plane</dt><dd>' + hi.toString(2).padStart(8, '0') + '</dd>' +
+      '<dt>index</dt><dd>' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (x) { return index(x, hover); }).join('') + '</dd>' +
+      '<dt>shade</dt><dd>' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (x) { return shade(index(x, hover)); }).join('') + '</dd>';
+  }
+
+  function write() { $('tile-hex').value = bytes.map(hex).join(' '); }
+  canvas.addEventListener('mousemove', function (e) {
+    var r = canvas.getBoundingClientRect(), y = Math.floor((e.clientY - r.top) / r.height * 8);
+    if (y !== hover && y >= 0 && y < 8) { hover = y; draw(); }
+  });
+  canvas.addEventListener('click', function (e) {
+    var r = canvas.getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8);
+    var next = (index(x, y) + 1) & 3, bit = 7 - x;
+    bytes[y * 2] = (bytes[y * 2] & ~(1 << bit)) | ((next & 1) << bit);
+    bytes[y * 2 + 1] = (bytes[y * 2 + 1] & ~(1 << bit)) | (((next >> 1) & 1) << bit);
+    hover = y; write(); draw();
+  });
+  $('tile-clear').addEventListener('click', function () { bytes = bytes.map(function () { return 0; }); write(); draw(); });
+  root.addEventListener('input', function () { parse(); draw(); });
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  parse(); draw();
+})();
+</script>
+</div>

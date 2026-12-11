@@ -1,0 +1,90 @@
+<!--
+  @file   cgb_palette.html
+
+  @brief  Interactive CGB palette RAM editor for the Game Boy Color page, pulled in with \htmlinclude
+
+  @date   2026-12-10
+  @author Aryan Kashem
+
+  @details Same layout as ColorPalette, 8 palettes of 4 little endian RGB555 colours, and the same 5 to 8 bit expansion
+           as Framebuffer::rgb555_to_rgb. Swatches show the emulated colour itself, the rest of the widget uses the
+           site tokens
+-->
+<div class="gw" id="gw-pal">
+<style>
+  #gw-pal .pal-wrap { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
+  #gw-pal .pal-grid { display: grid; grid-template-columns: max-content repeat(4, 40px); gap: 6px; align-items: center; }
+  #gw-pal .pal-grid button { width: 40px; height: 28px; padding: 0; border: 2px solid var(--line); }
+  #gw-pal .pal-grid button[aria-pressed="true"] { border-color: var(--accent); outline: 2px solid var(--accent); }
+  #gw-pal .pal-sliders label { display: flex; gap: 8px; margin: 4px 0; }
+  #gw-pal .pal-sliders input[type="range"] { width: 180px; }
+  #gw-pal .pal-big { width: 120px; height: 72px; border: 1px solid var(--line); border-radius: var(--radius-sm); margin-top: var(--space-1); }
+</style>
+<div class="gw-kicker">Try it, background palette RAM</div>
+<div class="pal-wrap">
+  <div class="pal-grid" id="pal-grid"></div>
+  <div class="pal-sliders">
+    <label>red <input type="range" id="pal-r" min="0" max="31"/> <output id="pal-r-out"></output></label>
+    <label>green <input type="range" id="pal-g" min="0" max="31"/> <output id="pal-g-out"></output></label>
+    <label>blue <input type="range" id="pal-b" min="0" max="31"/> <output id="pal-b-out"></output></label>
+    <div class="pal-big" id="pal-big"></div>
+  </div>
+</div>
+<dl class="gw-readout" id="pal-out"></dl>
+<script>
+(function () {
+  var root = document.getElementById('gw-pal');
+  var $ = function (id) { return root.querySelector('#' + id); };
+  var ram = new Uint8Array(64), sel = { p: 0, c: 1 };
+  var seed = [[31, 31, 31], [21, 21, 21], [10, 10, 10], [0, 0, 0]];
+  for (var p = 0; p < 8; p++) {
+    for (var c = 0; c < 4; c++) {
+      var s = p === 0 ? seed[c] : [(31 - c * 9 + p * 4) & 31, (c * 8 + p * 3) & 31, (p * 5 + 8) & 31];
+      put(p, c, s[0] | (s[1] << 5) | (s[2] << 10));
+    }
+  }
+  function get(p, c) { var o = p * 8 + c * 2; return (ram[o] | (ram[o + 1] << 8)) & 0x7FFF; }
+  function put(p, c, v) { var o = p * 8 + c * 2; ram[o] = v & 0xFF; ram[o + 1] = (v >> 8) & 0xFF; }
+  function expand(ch) { return (ch << 3) | (ch >> 2); }
+  function css(v) { return 'rgb(' + expand(v & 31) + ',' + expand((v >> 5) & 31) + ',' + expand((v >> 10) & 31) + ')'; }
+  function hx(v, n) { return '0x' + v.toString(16).toUpperCase().padStart(n, '0'); }
+
+  function grid() {
+    var html = '<span></span><span class="gw-soft">c0</span><span class="gw-soft">c1</span><span class="gw-soft">c2</span><span class="gw-soft">c3</span>';
+    for (var p = 0; p < 8; p++) {
+      html += '<span class="gw-soft">pal ' + p + '</span>';
+      for (var c = 0; c < 4; c++) {
+        html += '<button type="button" data-p="' + p + '" data-c="' + c + '" aria-pressed="' + (p === sel.p && c === sel.c) +
+          '" aria-label="palette ' + p + ' colour ' + c + '" style="background:' + css(get(p, c)) + '"></button>';
+      }
+    }
+    $('pal-grid').innerHTML = html;
+  }
+  function sliders() {
+    var v = get(sel.p, sel.c);
+    $('pal-r').value = v & 31; $('pal-g').value = (v >> 5) & 31; $('pal-b').value = (v >> 10) & 31;
+  }
+  function readout() {
+    var v = get(sel.p, sel.c), idx = sel.p * 8 + sel.c * 2;
+    $('pal-r-out').textContent = v & 31; $('pal-g-out').textContent = (v >> 5) & 31; $('pal-b-out').textContent = (v >> 10) & 31;
+    $('pal-big').style.background = css(v);
+    $('pal-out').innerHTML =
+      '<dt>RGB555</dt><dd>' + hx(v, 4) + ' = ' + v.toString(2).padStart(16, '0').replace(/^(\d)(\d{5})(\d{5})(\d{5})$/, '$1 $2 $3 $4') + ' (x, blue, green, red)</dd>' +
+      '<dt>bytes</dt><dd>low ' + hx(v & 0xFF, 2) + ' at index ' + idx + ', high ' + hx(v >> 8, 2) + ' at index ' + (idx + 1) + '</dd>' +
+      '<dt>to write it</dt><dd>BCPS (0xFF68) = ' + hx(0x80 | idx, 2) + ', BCPD (0xFF69) = ' + hx(v & 0xFF, 2) + ', BCPD = ' + hx(v >> 8, 2) + '</dd>' +
+      '<dt>on screen</dt><dd>red ' + (v & 31) + ' becomes ' + expand(v & 31) + ', (c &lt;&lt; 3) | (c &gt;&gt; 2)</dd>';
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-p]');
+    if (!b) return;
+    sel = { p: +b.dataset.p, c: +b.dataset.c };
+    grid(); sliders(); readout();
+  });
+  root.addEventListener('input', function () {
+    put(sel.p, sel.c, (+$('pal-r').value) | (+$('pal-g').value << 5) | (+$('pal-b').value << 10));
+    grid(); readout();
+  });
+  grid(); sliders(); readout();
+})();
+</script>
+</div>

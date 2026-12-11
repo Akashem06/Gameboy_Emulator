@@ -10,6 +10,8 @@
  ************************************************************************************************/
 
 /* Standard library Headers */
+#include <string>
+#include <utility>
 
 /* Inter-component Headers */
 #include "common.hpp"
@@ -32,12 +34,28 @@ enum class CommandKind {
   Restart,    /**< Reboot the ROM without resuming, F12 */
   ToggleMute, /**< Sound off or on, handled by the SDLUI itself */
   Quit,       /**< Close the window */
+  HostLink,   /**< Listen for a player on port */
+  JoinLink,   /**< Dial address on port */
+  AcceptLink, /**< Let the waiting caller in */
+  RejectLink, /**< Turn the waiting caller away */
+  StopLink,   /**< Hang up and stop hosting */
 };
 
 /** @brief  One request, slot is 0 - 3 for the slot commands */
 struct UiCommand {
-  CommandKind kind; /**< Request */
-  u8 slot;          /**< Slot index for SaveSlot / LoadSlot */
+  /**
+   * @brief   Make a request
+   * @param   k Request
+   * @param   s Slot index for SaveSlot / LoadSlot
+   * @param   a Host to dial for JoinLink
+   * @param   p TCP port for HostLink and JoinLink
+   */
+  UiCommand(CommandKind k, u8 s, std::string a = "", u16 p = 0U) : kind(k), slot(s), address(std::move(a)), port(p) {}
+
+  CommandKind kind;    /**< Request */
+  u8 slot;             /**< Slot index for SaveSlot / LoadSlot */
+  std::string address; /**< Host to dial for JoinLink */
+  u16 port;            /**< TCP port for HostLink and JoinLink */
 };
 
 /** @} */

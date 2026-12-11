@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400" role="img" aria-label="CPU step returns M-cycles. The timer takes M-cycles directly. base_clocks multiplies by four, or by two in double speed, and the PPU, APU and cartridge clock take the resulting T-cycles">
+  <style>
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 17px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .mono  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink}}; }
+    .big   { font-family: {{font-mono}}; font-size: 16px; fill: {{ink}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .acc   { font-family: {{font-mono}}; font-size: 13px; fill: {{accent}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .alt   { fill: {{highlight-fill}}; stroke: {{highlight}}; stroke-width: 1.5; }
+    .info  { fill: {{info-fill}}; stroke: {{info}}; stroke-width: 1.5; }
+    .good  { fill: {{good-fill}}; stroke: {{good}}; stroke-width: 1.5; }
+    .warn  { fill: {{warn-fill}}; stroke: {{warn}}; stroke-width: 1.5; }
+    .fail  { fill: {{fail-fill}}; stroke: {{fail}}; stroke-width: 1.5; }
+    .empty { fill: {{faint-fill}}; stroke: {{faint}}; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .rule  { fill: none; stroke: {{accent}}; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+    <marker id="head-guide" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{ink-soft}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="400" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 3</text>
+  <text class="title" x="40" y="66">Two units of time, converted in one place</text>
+
+  <rect class="key" x="40" y="170" width="160" height="80" rx="8"/>
+  <text class="name" x="120" y="207" text-anchor="middle">CPU::step()</text>
+  <text class="note" x="120" y="227" text-anchor="middle">returns M-cycles</text>
+  <path class="data" d="M202,210 L232,210 L232,138 L496,138" marker-end="url(#head-data)"/>
+  <text class="call" x="364" y="128" text-anchor="middle">M-cycles</text>
+  <rect class="box" x="500" y="110" width="180" height="56" rx="8"/>
+  <text class="name" x="590" y="135" text-anchor="middle">Timer::tick()</text>
+  <text class="note" x="590" y="155" text-anchor="middle">x4 inside, DIV, TIMA</text>
+  <path class="data" d="M232,210 L232,275 L256,275" marker-end="url(#head-data)"/>
+  <rect class="alt" x="260" y="240" width="170" height="70" rx="8"/>
+  <text class="name" x="345" y="272" text-anchor="middle">base_clocks()</text>
+  <text class="note" x="345" y="292" text-anchor="middle">x4, or x2 double</text>
+  <path class="data" d="M432,275 L465,275"/>
+  <path class="data" d="M465,225 L465,349"/>
+  <path class="data" d="M465,225 L496,225" marker-end="url(#head-data)"/>
+  <rect class="box" x="500" y="200" width="180" height="50" rx="8"/>
+  <text class="name" x="590" y="222" text-anchor="middle">PPU::tick()</text>
+  <text class="note" x="590" y="242" text-anchor="middle">dots</text>
+  <path class="data" d="M465,287 L496,287" marker-end="url(#head-data)"/>
+  <rect class="box" x="500" y="262" width="180" height="50" rx="8"/>
+  <text class="name" x="590" y="284" text-anchor="middle">APU::tick()</text>
+  <text class="note" x="590" y="304" text-anchor="middle">channel timers</text>
+  <path class="data" d="M465,349 L496,349" marker-end="url(#head-data)"/>
+  <rect class="box" x="500" y="324" width="180" height="50" rx="8"/>
+  <text class="name" x="590" y="346" text-anchor="middle">Cartridge::tick()</text>
+  <text class="note" x="590" y="366" text-anchor="middle">RTC seconds</text>
+  <text class="call" x="465" y="214" text-anchor="middle">T-cycles</text>
+</svg>
