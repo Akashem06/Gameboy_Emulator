@@ -1,0 +1,49 @@
+/************************************************************************************************
+ * @file   gameboy.rc
+ *
+ * @brief  Windows resources for Gameboy.exe, the icon, version details and the manifest
+ *
+ * @date   2026-12-11
+ * @author Aryan Kashem
+ *
+ * @details Compiled by windres into the Windows build. GB_VERSION_* come from the CMake project version
+ ************************************************************************************************/
+
+#include <winver.h>
+
+#define GB_STR2(x) #x
+#define GB_STR(x) GB_STR2(x)
+#define GB_VERSION_TEXT GB_STR(GB_VERSION_MAJOR) "." GB_STR(GB_VERSION_MINOR) ".0.0"
+
+1 ICON "gameboy.ico"
+1 24 "gameboy.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION GB_VERSION_MAJOR, GB_VERSION_MINOR, 0, 0
+PRODUCTVERSION GB_VERSION_MAJOR, GB_VERSION_MINOR, 0, 0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Aryan Kashem"
+      VALUE "FileDescription", "Gameboy Emulator"
+      VALUE "FileVersion", GB_VERSION_TEXT
+      VALUE "InternalName", "Gameboy"
+      VALUE "LegalCopyright", "Copyright (C) 2026 Aryan Kashem"
+      VALUE "OriginalFilename", "Gameboy.exe"
+      VALUE "ProductName", "Gameboy Emulator"
+      VALUE "ProductVersion", GB_VERSION_TEXT
+      VALUE "Comments", "https://github.com/Akashem06/Gameboy_Emulator"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

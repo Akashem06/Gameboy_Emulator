@@ -96,6 +96,12 @@ if(WIN32)
   # Win7 API floor, SDL.h otherwise drops it to Server 2003 and hides the condvars <mutex> needs
   target_compile_definitions(gameboy_emulator PRIVATE _WIN32_WINNT=0x0601)
   target_link_libraries(gameboy_emulator PRIVATE ws2_32)
+  # Icon, version details and an asInvoker manifest, and no debug symbols in the shipped exe
+  enable_language(RC)
+  target_sources(gameboy_emulator PRIVATE packaging/gameboy.rc)
+  set_source_files_properties(packaging/gameboy.rc PROPERTIES
+    COMPILE_DEFINITIONS "GB_VERSION_MAJOR=${PROJECT_VERSION_MAJOR};GB_VERSION_MINOR=${PROJECT_VERSION_MINOR}")
+  target_link_options(gameboy_emulator PRIVATE -s)
   add_custom_command(TARGET gameboy_emulator POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:gameboy_emulator> $<TARGET_FILE_DIR:gameboy_emulator>
     COMMAND_EXPAND_LISTS
